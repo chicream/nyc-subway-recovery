@@ -1,51 +1,68 @@
-# Five-minute demo script
+# Short five-minute demo script
 
-This script is designed for the three-slide deck plus a short live dashboard interaction. Speak naturally and pause while clicking. The detailed map and heatmap findings refer only to the matched weeks **October 7–13, 2019** and **October 7–13, 2024**.
+Only read the normal paragraphs. The **bold text in brackets** tells you what to show or click.
 
-## 0:00–0:50 — Slide A: question and motivation
+## Slide A — Question
 
-New York subway ridership did not recover uniformly after COVID. A single citywide percentage can hide important differences across boroughs, station complexes, weekdays, and hours.
+**[Show Slide A. Do not click anything.]**
 
-My project asks: where did subway ridership recover, and when did it remain below the pre-pandemic pattern? This matters to transit planners, researchers, and riders because service decisions should reflect not only how many people returned, but also how the daily rhythm of travel changed.
+Hi everyone. COVID changed subway travel across New York City, but the recovery was not equal everywhere or at every time.
 
-The contribution is an interactive atlas that links a citywide spatial overview with the detailed temporal pattern of a selected station.
+My project asks: where did subway ridership recover, and when did it remain below the pre-pandemic level? This matters because one citywide number can hide differences between boroughs, stations, weekdays, and hours.
 
-## 0:50–1:25 — Slide B: data and visual encoding
+To answer this question, I connect a citywide map with the detailed time pattern of a selected station.
 
-The data comes from the official MTA hourly subway ridership datasets published through New York Open Data. For the detailed map and heatmap, I compare two fully matched Monday-to-Sunday weeks: October seventh through thirteenth in 2019 and the same dates in 2024.
+## Slide B — Data and visual design
 
-Recovery rate is the average 2024 ridership divided by the matching 2019 baseline, multiplied by one hundred. One hundred percent means the 2019 level was reached. These findings describe the matched week, not the full year.
+**[Move to Slide B. Point first to the map, then to the heatmap.]**
 
-On the map, each circle represents one station complex. Circle area represents average daily entries in 2024, while color represents recovery relative to 2019.
+First, I use official MTA hourly ridership data. For the map and heatmap, I compare the matched weeks of October seventh to thirteenth in 2019 and 2024. Therefore, these results describe one matched week, not the full year.
 
-## 1:25–3:30 — Live dashboard interaction
+Recovery rate means the 2024 average divided by the matching 2019 average. On the map, circle size shows 2024 ridership, while color shows the recovery rate.
 
-I will now switch to the dashboard. The map provides the overview, and the borough control lets me focus the visible stations without changing the Citywide recovery KPI.
+Next, I will show how the three views work together.
 
-I will click Times Square. This selection is marked with a dark outline, so it does not depend on color alone. The heatmap updates immediately. Each cell compares the same weekday and hour, which lets us ask not only whether Times Square recovered, but exactly when.
+## Live dashboard
 
-I can switch the heatmap from recovery rate to absolute 2024 entries. Recovery highlights change relative to the baseline, while entries show the actual volume. I will switch back to recovery for comparison.
+**[Switch from the PPT to the dashboard.]**
 
-The lower monthly profile also updates. It compares the selected station with its borough using recovery percentages, while hover information preserves the absolute values. Together, the three views support a path from citywide geography to a station's hourly rhythm and broader monthly context.
+The map gives the citywide overview. Times Square is the default station. To demonstrate the interaction, I will use the station search to select Howard Beach–JFK Airport.
 
-## 3:30–4:30 — Slide C: two verified findings
+**[Select “Howard Beach-JFK Airport (A)” from the Station complex search box.]**
 
-Two findings are calculated directly by the analysis code. In this matched October week, Queens recovered to **77.5 percent** of its 2019 level, while the Bronx reached **63.7 percent**.
+Now the selected station changes on the map, and the two detail views update automatically.
 
-The temporal comparison shows a different dimension of recovery. Weekend recovery was **81.5 percent**, compared with **74.0 percent** on weekdays. This suggests that the shape of recovery cannot be summarized by station rankings alone.
+**[Point to the heatmap on the upper right.]**
 
-## 4:30–5:00 — Contribution, limitation, and next step
+The heatmap shows the selected station by weekday and hour. Each cell compares the same weekday and hour in the two matched weeks.
 
-These are descriptive results from one matched week. Service changes, local events, weather, and measurement differences may also affect the pattern, so I do not claim causality or a full-year conclusion.
+**[Click “2024 entries,” pause briefly, then click “Recovery.”]**
 
-This is not another ranking of busy stations. It is a linked spatial and temporal view of how the rhythm of subway use changed after the pandemic. My next step is to extend the same matching logic to a broader hourly period and add service and event annotations.
+I can switch to Entries to see the actual 2024 ridership. Then I switch back to Recovery to compare it with 2019.
 
-## Live-click checklist
+**[Point to the monthly chart below. Hover over one point if convenient.]**
 
-1. Open `http://127.0.0.1:8050/` before recording.
-2. Show the Citywide recovery KPI and station map.
-3. Click **Times Sq–42 St** on the map or select it from the station search.
-4. Point to the weekday-by-hour heatmap update.
-5. Switch **Recovery rate** to **2024 entries**, then switch back.
-6. Point to the linked monthly station-versus-borough profile.
-7. Return to Slide C for the two findings and limitation.
+Finally, the lower chart compares the selected station with its borough, month by month. This shows whether the station followed the broader borough pattern.
+
+## Slide C — Findings and conclusion
+
+**[Return to the PPT and show Slide C.]**
+
+The analysis produced two clear findings. In the matched October week, Queens recovered to 77.5 percent of its 2019 level, while the Bronx reached 63.7 percent.
+
+Also, weekend recovery was 81.5 percent, compared with 74 percent on weekdays.
+
+However, this is a descriptive comparison of one matched week. Service changes and local events may also affect the results.
+
+In conclusion, this project connects location and time, so users can move from the citywide pattern to the daily rhythm of one station. Thank you.
+
+## Recording checklist
+
+1. Slide A: explain the question.
+2. Slide B: point to the map and heatmap.
+3. Switch to the dashboard.
+4. Select **Howard Beach-JFK Airport (A)** using station search.
+5. Point to the updated heatmap.
+6. Switch **Recovery → 2024 entries → Recovery**.
+7. Point to the lower monthly chart.
+8. Return to Slide C and finish with the two findings and limitation.
