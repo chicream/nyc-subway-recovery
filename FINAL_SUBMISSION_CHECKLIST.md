@@ -6,7 +6,8 @@
 - [x] Run `python preprocessing/aggregate_data.py` with no validation errors.
 - [x] Run `python -m analysis.demo_findings` and compare the values with `results/findings_summary.md`.
 - [x] Run `python -m pytest -q` and record the exact result in the report appendix or README.
-- [ ] Launch `python app.py`, open `http://127.0.0.1:8050/`, and manually test map click, station search, heatmap toggle, borough filter, CSV download, reset, and chart image export.
+- [x] Launch `python app.py` and confirm `http://127.0.0.1:8050/` returns HTTP 200.
+- [ ] Before presenting, manually test map click, station search, heatmap toggle, borough filter, CSV download, reset, and chart image export on the classroom laptop/projector.
 - [x] Confirm the Citywide recovery KPI does not change when filtering by borough through automated regression tests.
 - [x] Confirm the generated submission archive excludes raw data, virtual environments, caches, secrets, and tokens.
 
@@ -20,18 +21,18 @@
 
 ## Visual design
 
-- [ ] Include a legend and unit for every chart.
-- [ ] Explain circle area, recovery color, the `100%` reference, and linked selection in the report.
-- [ ] Document the blue-orange/Cividis accessibility choices and non-color selection cues.
-- [ ] Check text, hover labels, and controls at the actual presentation resolution.
+- [x] Include a legend and unit for every chart.
+- [x] Explain circle area, recovery color, the `100%` reference, and linked selection in the report.
+- [x] Document the blue-orange/Cividis accessibility choices and non-color selection cues.
+- [x] Check the dashboard screenshots and the nine-slide deck at presentation resolution.
 - [x] Regenerate screenshots after the final code or data change.
 
 ## Complete package
 
-- [ ] Final report PDF is 6-10 pages and includes all eight required sections.
-- [ ] Related work critically compares transportation-recovery work, existing trackers, and visualization/interaction literature.
-- [ ] Results contain concrete generated values, not only screenshots.
-- [ ] Limitations discuss matched-week scope, estimated entries, station changes, and possible events/service disruptions.
-- [ ] Slides contain problem, data, tasks, design, demo, findings, contribution, and limitations.
-- [ ] Submission includes source code, processed cache, `requirements.txt`, README, results tables, and data-source links.
-- [ ] Optional demo video, user feedback, and performance measurements are included only if actually completed.
+- [x] Final report PDF is 7 pages and includes all eight required sections.
+- [x] Related work critically compares transportation-recovery work, existing trackers, and visualization/interaction literature.
+- [x] Results contain concrete generated values, not only screenshots.
+- [x] Limitations discuss matched-week scope, estimated entries, station changes, and possible events/service disruptions.
+- [x] The 9-slide deck contains problem, data, tasks, design, demo, findings, contribution, and limitations.
+- [x] Submission includes source code, processed cache, `requirements.txt`, README, results tables, and data-source links.
+- [x] Performance measurements are included; the student reports that the optional demo video was uploaded separately.

@@ -75,11 +75,13 @@ preprocessing/calculate_recovery.py       Shared tested metric helpers
 analysis/demo_findings.py                 Reproducible console findings
 analysis/export_results.py                Report-ready CSV and Markdown evidence
 analysis/export_screenshots.py            Reproducible static backup images
+analysis/benchmark.py                     Three-scenario callback benchmark
 data/processed/                           Compact committed application cache
 results/                                  Generated evidence tables
 tests/                                    Metric, data-integrity, and dashboard tests
 screenshots/                              Offline backup figures
-DEMO_SCRIPT.md                            Five-minute deck and live-demo script
+DEMO_SCRIPT.md                            277-word three-minute live-demo script
+EVALUATION_AND_PERFORMANCE.md             Task evaluation, benchmark, feedback form
 FINAL_SUBMISSION_CHECKLIST.md             Remaining report/package checks
 ```
 
@@ -121,6 +123,7 @@ python -m preprocessing.download_monthly_trends_parquet
 python -m analysis.demo_findings
 python -m analysis.export_results
 python -m analysis.export_screenshots
+python -m analysis.benchmark --iterations 100
 python -m pytest -q
 ```
 
@@ -128,13 +131,15 @@ The numerical findings used in the report should be copied from `results/finding
 
 ## Verified build
 
-Verified on December 3, 2026 using Python 3.14.5 on macOS:
+Verified on December 4, 2026 using Python 3.14.5 on macOS:
 
 - `16 passed, 3 warnings in 0.63s`; the warnings come from Dash calling a Python 3.14 API scheduled for future deprecation.
 - Flask test client returned HTTP `200` for the application root.
 - All 423 matched station selections constructed a map, heatmap, and two-series monthly profile with zero failures.
-- Twenty callback constructions had a median of `56.19 ms`, p95 of `87.67 ms`, and maximum of `109.13 ms` on the test machine.
+- The processed cache is `3.03 MB` and covers 423 station complexes.
+- Across 100 runs per scenario, median callback construction was `50.54 ms` citywide, `47.57 ms` with a Queens filter, and `50.25 ms` for absolute 2024 entries. All p95 values were below `53 ms`; the highest observed maximum was `92.74 ms`.
 - Report evidence tables and all three backup figures were regenerated after the station-complex deduplication fix.
+- `EVALUATION_AND_PERFORMANCE.md` records the five-task usability inspection, limitations, and an external feedback form; it does not claim unobserved participant feedback.
 
 The browser click path still requires one manual check on the final presentation or submission machine.
 
