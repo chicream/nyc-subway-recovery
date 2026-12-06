@@ -1,0 +1,360 @@
+% Rewriting the Rush Hour -- Final Report
+% IEEE-style 6--10 page report with a separate course-policy cover page.
+% Overleaf: upload this file together with the screenshots/ folder, select
+% pdfLaTeX, and click Recompile. No BibTeX or Biber step is required.
+\documentclass[10pt,conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage{cite}
+\usepackage{hyperref}
+
+\definecolor{muted}{HTML}{536171}
+\definecolor{linkblue}{HTML}{1F5F8B}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkblue,
+  citecolor=linkblue,
+  urlcolor=linkblue,
+  pdftitle={Rewriting the Rush Hour},
+  pdfauthor={Zhaorui Zeng}
+}
+
+\graphicspath{{../screenshots/}{screenshots/}}
+\setlist[itemize]{leftmargin=1.25em,itemsep=1pt,topsep=2pt}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\sourceNote}[1]{\vspace{-2pt}{\footnotesize\textcolor{muted}{#1}}}
+
+\begin{document}
+
+\onecolumn
+\begin{titlepage}
+  \vspace*{0.75in}
+  {\small\bfseries GRADUATE DATA VISUALIZATION FINAL PROJECT\par}
+  \vspace{0.25in}
+  {\fontsize{27}{31}\selectfont\bfseries Rewriting the Rush Hour\par}
+  \vspace{0.12in}
+  {\Large An Interactive Spatiotemporal Atlas of NYC Subway Ridership Recovery\par}
+  \vspace{0.25in}
+  \begin{tabular}{@{}p{1.55in}p{4.65in}@{}}
+    \textbf{Full name} & Zhaorui Zeng \\
+    \textbf{Date of submission} & December 4, 2026 \\
+    \textbf{Course and section} & Information Visualization \\
+    \textbf{Instructor} & Raz Saremi \\
+    \textbf{Assignment title} & Final Project Report \\
+    \textbf{Collaborators} & None \\
+  \end{tabular}
+
+  \vspace{0.16in}
+  {\small\textbf{AI disclosure.} OpenAI Codex v0.167.2 was used to assist with code review, testing, visualization refinement, source checking, and drafting and editing this report. The author reviewed the analysis scope, numerical findings, citations, and final written content.\par}
+  \vfill
+  {\small Information Visualization \quad | \quad Final Project Report\par}
+\end{titlepage}
+
+\clearpage
+\twocolumn
+\title{Rewriting the Rush Hour: An Interactive Spatiotemporal Atlas of NYC Subway Ridership Recovery}
+\author{\IEEEauthorblockN{Zhaorui Zeng}
+\IEEEauthorblockA{Information Visualization\\
+Instructor: Raz Saremi}}
+\maketitle
+
+\begin{abstract}
+This project investigates how unevenly New York City subway ridership recovered after the COVID-19 disruption across station complexes, boroughs, weekdays, hours, and months. The working system links an offline-safe station geography view to a weekday-by-hour heatmap and a monthly station-versus-borough recovery profile. The primary fine-grained comparison uses exactly matched Monday--Sunday weeks, October 7--13, 2019 and October 7--13, 2024, while the monthly profile compares each month of 2024 with the same month in 2019. Official MTA hourly ridership estimates are aggregated across fare classes, normalized by observed dates, and cached as compact files for reliable local use. The matched-week evidence shows substantial unevenness: Queens reached 77.5\% of its 2019 level, compared with 63.7\% in the Bronx; weekend recovery was 81.5\%, compared with 74.0\% on weekdays. These results are descriptive and do not represent full-year borough recovery or establish causality. The contribution is a reproducible linked-view workflow that lets a user move from citywide spatial context to the temporal rhythm of a selected station complex.
+\end{abstract}
+
+\begin{IEEEkeywords}
+transit recovery, coordinated views, geovisualization, temporal patterns, Dash, Plotly
+\end{IEEEkeywords}
+
+\subsection*{Research Question}
+\emph{How unevenly did NYC subway ridership recover across station complexes, boroughs, weekdays, hours, and months, and how did the shape of rush hour change?}
+
+\section{Introduction and Motivation}
+
+The pandemic did not simply reduce subway use by one uniform percentage. Remote work, essential travel, land use, service patterns, and local events changed the geography and timing of entries. A citywide total can therefore conceal whether recovery is concentrated in particular boroughs, whether weekends returned faster than weekdays, and whether morning and evening peaks recovered differently. These distinctions matter to transit planners, service analysts, urban researchers, and riders who need to understand where and when demand has changed.
+
+The project is designed for exploratory analysis rather than prediction. Its target workflow begins with a citywide overview, selects one station complex, and then examines that station's weekday-hour rhythm and monthly recovery against a borough reference. This follows Shneiderman's overview-filter-details pattern~\cite{shneiderman1996}, while preserving a single selected entity across coordinated views.
+
+\subsection{Analytical Tasks}
+
+\begin{table*}[!t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{1.35in}Y p{1.55in}}
+\toprule
+\textbf{Task} & \textbf{Question answered} & \textbf{Primary view} \\
+\midrule
+\textbf{T1 Spatial comparison} & Which station complexes and boroughs recovered more or less? & Station map \\
+\textbf{T2 Temporal diagnosis} & At one station, which weekdays and hours recovered most or least? & Weekday-hour heatmap \\
+\textbf{T3 Rhythm comparison} & How did weekday, weekend, morning, and evening patterns differ? & Heatmap and findings \\
+\textbf{T4 Context} & How does a selected station compare with its borough across months? & Monthly profile \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Contribution}
+
+This is not another ranking of busy stations. It is a linked spatial and temporal view of how the rhythm of subway use changed after the pandemic. The system emphasizes comparison to a documented baseline, preserves missing baselines, and exposes absolute values in hover details instead of reducing the analysis to a single score.
+
+\section{Related Work}
+
+\subsection{Transit Recovery Research}
+
+Liu, Miller, and Scheff examined public-transit demand across 113 U.S. systems and found both large demand declines and changes in hourly profiles during the pandemic~\cite{liu2020}. Hu and Chen studied station-level disparities and showed that ridership impacts were socially and spatially uneven~\cite{hu2021}. These studies motivate attention to temporal shape and spatial heterogeneity. Their goals, however, are broader explanatory or cross-system analyses. This project instead builds a small, reproducible visual-analysis system for direct station-complex exploration in New York City.
+
+\subsection{Operational Dashboards and Open Data}
+
+The MTA publishes system-level performance metrics and official hourly ridership data through NY Open Data~\cite{mta2019,mta2024}. The official tools are valuable for monitoring and data access, but a daily system summary does not directly connect station geography with weekday-hour recovery and a selected station's monthly borough context. The present system fills that interface gap without replacing the official sources.
+
+\subsection{Visualization and Interaction}
+
+Shneiderman's overview-first framework supports the progression from a citywide map to details on demand~\cite{shneiderman1996}. Roberts describes multiple linked views as a way to compare and investigate related representations~\cite{roberts2004}. Harrower and Brewer distinguish sequential from diverging color schemes and emphasize the display context, including projection~\cite{harrower2003}. Those principles motivate coordinated selection, a diverging scale centered on the 100\% baseline, a sequential Cividis scale for absolute entries, and redundant selection cues.
+
+\begin{table*}[!t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{1.55in}p{2.25in}Y}
+\toprule
+\textbf{Prior approach} & \textbf{Strength} & \textbf{Gap addressed here} \\
+\midrule
+Transit recovery studies & Explain broad demand changes and disparities & Interactive station-level spatial and hourly exploration \\
+MTA metrics and open data & Authoritative operational data and summaries & One linked interface across map, weekday-hour, and month \\
+Linked-view literature & General interaction principles & Applied, tested design for an offline-safe transit case \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Data Description and Preprocessing}
+
+The project uses the official MTA Subway Hourly Ridership datasets for 2017--2019 and 2020--2024~\cite{mta2019,mta2024}. Fields include transit timestamp, transit mode, station complex ID and name, borough, payment method, fare class, ridership, transfers, latitude, and longitude. Ridership represents estimated entries at a station complex, not complete origin-destination trips or exits. The transfers field is a subset of ridership and is therefore not added again. Internal transfers within a station complex are not new entries.
+
+\subsection{Scope and Retrieval}
+
+For the spatial and weekday-hour views, the pipeline retrieves exactly October 7--13 in 2019 and 2024. Both periods are Monday through Sunday, which controls weekday composition and supports a compact offline cache. The monthly profile uses all calendar months in 2019 and 2024 through TransitLab's typed monthly Parquet mirror of the same official values~\cite{transitlab}. Equivalent high-dimensional Socrata requests repeatedly timed out. The authority remains the MTA source; the mirror is a reproducible transport route.
+
+\subsection{Transformation Pipeline}
+
+\begin{table*}[!t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{0.9in}p{2.85in}Y}
+\toprule
+\textbf{Stage} & \textbf{Operation} & \textbf{Reason} \\
+\midrule
+Filter & Keep \texttt{transit\_mode = subway} & Exclude SIR and tram records \\
+Aggregate & Sum ridership across payment and fare-class rows & Avoid unstable fare-category comparisons \\
+Normalize & Divide totals by observed service dates & Make periods with different date counts comparable \\
+Match & Retain station complex IDs present in both periods & Ensure like-for-like comparison \\
+Canonicalize & Use one row and median coordinates per complex & Prevent duplicate transfer-complex totals \\
+Cache & Write compact hourly and monthly CSV aggregates & Fast, secret-free application startup \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The final matched set contains 423 station complexes. The committed processed cache is approximately 3.03 MB. One additional complex appears in the 2024 period file but is excluded because it lacks a matched 2019 complex ID. Missing or zero 2019 baselines remain missing rather than becoming zero.
+
+\subsection{Recovery Definition}
+
+For each matched unit, recovery is calculated as
+\[
+\text{Recovery rate (\%)} =
+100 \times \frac{\text{average 2024 entries per observed date}}
+{\text{average 2019 entries per observed date}}.
+\]
+Matching is performed at the month, weekday, and hour level whenever the view supports that detail. A value of 100\% indicates the 2019 baseline; 80\% indicates 20\% below baseline.
+
+\section{Visualization Design and Methodology}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.82\textwidth]{overview-map.png}
+  \caption{Offline-safe station-complex geography. Circle area represents 2024 average daily entries; color represents recovery around the 100\% baseline.}
+  \label{fig:map}
+\end{figure*}
+
+\begin{table*}[!t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{1.15in}p{2.7in}Y}
+\toprule
+\textbf{View} & \textbf{Marks and channels} & \textbf{Design rationale} \\
+\midrule
+Station map & Position = longitude/latitude; area = entries; color = recovery & Spatial overview with magnitude and baseline comparison \\
+Heatmap & Position = weekday/hour; color = recovery or 2024 entries & Compact display of the full $7\times24$ temporal rhythm \\
+Monthly profile & Position = month/recovery; line and marker shape = series & Comparable normalized trajectories for station and borough \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The blue-orange diverging palette is centered at 100\%, making the baseline perceptually explicit without relying on red-green opposition. Absolute entries use Cividis. The selected station receives a dark outline, and monthly series differ by line style and marker shape as well as color. Circle size uses an area-based transformation and keeps a fixed reference when borough filters change, so filtering does not visually rescale the same station.
+
+\section{System Description and Implementation}
+
+The application is implemented in Python with Dash~\cite{dash}, Plotly~\cite{plotly}, Pandas, DuckDB, and compact CSV caches. Downloading and preprocessing are separated from visualization. The app loads only pre-aggregated files, computes lightweight comparisons in memory, and constructs three Plotly figures in a linked Dash callback. No API key, Mapbox token, or network request is required at startup.
+
+\begin{table*}[!t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{Y>{\centering\arraybackslash}p{0.28in}Y>{\centering\arraybackslash}p{0.28in}Y>{\centering\arraybackslash}p{0.28in}Y}
+\toprule
+\textbf{Source records} & & \textbf{Preprocessing} & & \textbf{Cached aggregates} & & \textbf{Dash views} \\
+\midrule
+MTA hourly data & $\rightarrow$ & Filter, sum, normalize, match & $\rightarrow$ & Station-hour and station-month files & $\rightarrow$ & Map, heatmap, monthly profile \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Linked Interaction}
+
+Clicking a station circle updates the selected-station KPI, heatmap, and monthly profile. Station search provides an accessible alternative. A borough filter changes only the visible map subset; the Citywide recovery KPI is computed from unfiltered data and remains stable. The heatmap toggle switches between normalized recovery and 2024 absolute entries. Reset restores the representative Times Square default. Hover details preserve 2019 values, 2024 values, and recovery.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{times-square-heatmap.png}
+  \caption{Times Square weekday-hour recovery for the matched October week. Missing cells remain visibly missing, and zoom is locked to preserve the full week and 24-hour frame.}
+  \label{fig:heatmap}
+\end{figure*}
+
+\subsection{Reliability and Performance}
+
+The automated suite contains 16 tests covering metric calculation, observed-date normalization, fare-row aggregation, missing baselines, weekday ordering, station-complex deduplication, citywide KPI invariance, fixed map scaling, locked heatmap axes, monthly cache integrity, and hover metadata. On December 3, 2026, all 16 tests passed with three Dash deprecation warnings under Python 3.14.5. The Flask test client returned HTTP 200. Across 20 callback constructions, median time was 56.19 ms, p95 was 87.67 ms, and maximum time was 109.13 ms on the development machine.
+
+\section{Results and Insights}
+
+All fine-grained findings below refer only to October 7--13 in each year. They are calculated from processed official aggregates, not estimated from chart appearance. The comparisons are descriptive and should not be interpreted as the effect of the pandemic alone.
+
+\subsection{Borough Recovery Was Uneven}
+
+\begin{table}[!t]
+\caption{Matched-week borough recovery, October 7--13}
+\label{tab:borough-recovery}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Borough} & \textbf{2019/day} & \textbf{2024/day} & \textbf{Recovery} \\
+\midrule
+Queens & 684,194 & 530,392 & 77.5\% \\
+Brooklyn & 1,058,827 & 814,428 & 76.9\% \\
+Manhattan & 2,721,006 & 2,052,489 & 75.4\% \\
+Bronx & 398,044 & 253,443 & 63.7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Queens had the highest matched-week recovery at 77.5\%, while the Bronx had the lowest at 63.7\%, a gap of 13.8 percentage points. This does not mean Queens had more riders in absolute terms; the map separates 2024 magnitude, encoded by circle area, from recovery, encoded by color.
+
+\subsection{Weekends Recovered More Than Weekdays}
+
+Average station-hour entries reached 81.5\% of the 2019 level on the weekend, compared with 74.0\% on weekdays, a 7.5-point difference. This supports the design focus on temporal shape: a single citywide total would hide the contrast between commuting days and discretionary weekend use.
+
+\subsection{The Morning Peak Lagged the Evening Peak}
+
+The 7:00--9:59 AM period recovered to 69.4\%, while the 16:00--18:59 PM period reached 75.3\%. The 5.9-point gap is consistent with an asymmetric return of daily rhythms, but it should not be assigned to remote work or another cause without service, employment, and event controls.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{times-square-comparison.png}
+  \caption{Times Square and Manhattan monthly recovery profiles. Both series use the same-month 2019 baseline of 100; absolute daily entries remain available in hover details.}
+  \label{fig:trend}
+\end{figure*}
+
+\section{Limitations and Future Work}
+
+\begin{itemize}
+  \item \textbf{Matched-week scope.} Station, weekday, hour, borough, and peak findings use one October week and do not represent full-year 2024 recovery.
+  \item \textbf{Descriptive evidence.} Closures, maintenance, weather, holidays, sports events, land-use change, and service changes may affect observed entries.
+  \item \textbf{Measurement.} The data estimate entries, not complete trips, exits, passenger destinations, or internal station-complex transfers.
+  \item \textbf{Station matching.} IDs are matched directly; a longer historical study should audit complex reconfigurations and coordinate changes.
+  \item \textbf{Geographic context.} The token-free plot is reliable offline but does not provide street or neighborhood boundaries.
+  \item \textbf{Evaluation.} A five-task usability inspection and three-scenario local callback benchmark are complete, but a formal external-participant study has not been conducted. Across 100 runs per scenario, median callback construction ranged from 47.57 to 50.54 ms and all 95th-percentile values remained below 53 ms on the test machine.
+\end{itemize}
+
+\subsection{Future Work}
+
+The next analytical step is a complete 2017--2019 baseline and full-year station-hour comparison, provided retrieval remains reproducible. Event and service-disruption annotations would help distinguish persistent rhythm changes from one-week anomalies. A small task-based user study could evaluate whether the linked map-first workflow improves discovery compared with separate static charts. Neighborhood socioeconomic data could support an equity analysis, but only with careful causal framing and privacy-aware aggregation.
+
+\section{Conclusion}
+
+Rewriting the Rush Hour turns official hourly ridership records into a linked spatial-temporal analysis. The system moves from a citywide station overview to the weekday-hour rhythm and monthly context of a selected station complex, while preserving a clear 2019 baseline and absolute values. The verified matched-week results show that recovery was uneven across both place and time: Queens reached 77.5\% while the Bronx reached 63.7\%, and weekends reached 81.5\% compared with 74.0\% on weekdays. The main contribution is not a definitive causal account of post-pandemic transit change. It is a tested, reproducible interface that makes the uneven shape of recovery visible and inspectable.
+
+\subsection*{Reproducibility Summary}
+
+The repository includes retrieval scripts, processed caches, analysis exports, automated tests, screenshots, requirements, and run instructions. The application starts locally at \url{http://127.0.0.1:8050/} and requires no secrets after preprocessing.
+
+\clearpage
+\begin{thebibliography}{10}
+
+\bibitem{mta2019}
+Metropolitan Transportation Authority.
+\newblock \emph{MTA Subway Hourly Ridership: 2017--2019}.
+\newblock New York State Open Data, dataset \texttt{t69i-h2me}.
+\newblock \url{https://data.ny.gov/d/t69i-h2me}.
+
+\bibitem{mta2024}
+Metropolitan Transportation Authority.
+\newblock \emph{MTA Subway Hourly Ridership: 2020--2024}.
+\newblock New York State Open Data, dataset \texttt{wujg-7c2s}.
+\newblock \url{https://data.ny.gov/d/wujg-7c2s}.
+
+\bibitem{liu2020}
+Liu, L., Miller, H. J., and Scheff, J. (2020).
+\newblock The impacts of COVID-19 pandemic on public transit demand in the United States.
+\newblock \emph{PLOS ONE}, 15(11), e0242476.
+\newblock \url{https://doi.org/10.1371/journal.pone.0242476}.
+
+\bibitem{hu2021}
+Hu, S., and Chen, P. (2021).
+\newblock Who left riding transit? Examining socioeconomic disparities in the impact of COVID-19 on ridership.
+\newblock \emph{Transportation Research Part D: Transport and Environment}, 90, 102654.
+\newblock \url{https://doi.org/10.1016/j.trd.2020.102654}.
+
+\bibitem{shneiderman1996}
+Shneiderman, B. (1996).
+\newblock The Eyes Have It: A Task by Data Type Taxonomy for Information Visualizations.
+\newblock \emph{Proceedings of the IEEE Symposium on Visual Languages}, 336--343.
+\newblock \url{https://doi.org/10.1109/VL.1996.545307}.
+
+\bibitem{roberts2004}
+Roberts, J. C. (2004).
+\newblock Exploratory Visualization with Multiple Linked Views.
+\newblock In \emph{Exploring Geovisualization}, 182--196. Elsevier.
+\newblock \url{https://www.cs.kent.ac.uk/pubs/2004/1822/}.
+
+\bibitem{harrower2003}
+Harrower, M., and Brewer, C. A. (2003).
+\newblock ColorBrewer.org: An Online Tool for Selecting Colour Schemes for Maps.
+\newblock \emph{The Cartographic Journal}, 40(1), 27--37.
+\newblock \url{https://doi.org/10.1179/000870403235002042}.
+
+\bibitem{transitlab}
+TransitLab.
+\newblock \emph{MTA Subway Hourly Ridership Parquet Mirror}.
+\newblock \url{https://docs.transitlab.nyc/datasets/subway-hourly-ridership/}.
+
+\bibitem{dash}
+Plotly Technologies Inc.
+\newblock \emph{Dash Documentation}.
+\newblock \url{https://dash.plotly.com/}.
+
+\bibitem{plotly}
+Plotly Technologies Inc.
+\newblock \emph{Plotly Python Graphing Library Documentation}.
+\newblock \url{https://plotly.com/python/}.
+
+\end{thebibliography}
+
+\sourceNote{All numeric findings are generated by the repository's analysis scripts from the committed processed data. Matched-week claims are limited to October 7--13, 2019 versus October 7--13, 2024.}
+
+\end{document}

@@ -1,6 +1,28 @@
 {
-  "iterations": 20,
-  "median_ms": 56.19,
-  "p95_ms": 87.67,
-  "max_ms": 109.13
+  "environment": {
+    "python": "3.14.5",
+    "platform": "macOS-26.6-arm64-arm-64bit-Mach-O"
+  },
+  "station_complexes": 423,
+  "processed_cache_mb": 3.03,
+  "scenarios": {
+    "citywide_recovery": {
+      "iterations": 5,
+      "median_ms": 54.88,
+      "p95_ms": 78.5,
+      "max_ms": 83.68
+    },
+    "queens_recovery": {
+      "iterations": 5,
+      "median_ms": 49.14,
+      "p95_ms": 49.87,
+      "max_ms": 49.93
+    },
+    "citywide_2024_entries": {
+      "iterations": 5,
+      "median_ms": 52.93,
+      "p95_ms": 69.9,
+      "max_ms": 73.9
+    }
+  }
 }
