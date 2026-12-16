@@ -55,6 +55,11 @@ GRAPH_CONFIG = {
     "modeBarButtonsToRemove": ["lasso2d", "select2d"],
     "toImageButtonOptions": {"format": "png", "scale": 2},
 }
+MAP_CONFIG = {
+    **GRAPH_CONFIG,
+    "scrollZoom": True,
+    "displayModeBar": True,
+}
 HEATMAP_CONFIG = {
     "displaylogo": False,
     "scrollZoom": False,
@@ -224,8 +229,8 @@ app.layout = html.Div([
             dcc.Loading(dcc.Graph(id="distribution", config=HEATMAP_CONFIG, className="view-graph"), type="circle", className="view-loading"),
         ], className="distribution-panel view-panel"),
         html.Section([
-            html.Div([html.H3("Station-complex recovery overview"), html.Span("Spatial overview")], className="view-header"),
-            dcc.Loading(dcc.Graph(id="map", config=GRAPH_CONFIG, className="view-graph"), type="circle", className="view-loading"),
+            html.Div([html.H3("Station-complex recovery overview"), html.Span("Scroll/pinch to zoom · drag to pan")], className="view-header"),
+            dcc.Loading(dcc.Graph(id="map", config=MAP_CONFIG, className="view-graph"), type="circle", className="view-loading"),
         ], className="map-panel view-panel"),
         html.Section([
             html.Div([html.H3("Weekday × hour recovery"), html.Span("Selected station detail")], className="view-header"),

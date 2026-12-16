@@ -149,3 +149,4 @@ def test_map_initial_view_fits_station_extent_with_small_padding():
     assert latitude_range[1] > max(station_trace.lat)
     assert longitude_range[1] - longitude_range[0] < .35
     assert latitude_range[1] - latitude_range[0] < .38
+    assert map_figure.layout.dragmode == "pan"

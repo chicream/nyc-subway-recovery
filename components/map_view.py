@@ -86,6 +86,7 @@ def build_map(
         title=None,
         margin=dict(l=8, r=88, t=12, b=18),
         paper_bgcolor="white", plot_bgcolor="white", uirevision="map",
+        dragmode="pan",
         font=dict(size=12),
         hoverlabel=dict(bgcolor="white", font_size=13),
     )
