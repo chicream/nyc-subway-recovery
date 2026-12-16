@@ -1,0 +1,46 @@
+const COLORS={Bronx:"#b35806",Brooklyn:"#2166ac",Manhattan:"#5b3c88",Queens:"#168aad"};
+const CONFIG={displaylogo:false,responsive:true,modeBarButtonsToRemove:["lasso2d","select2d"]};
+const BASE={paper_bgcolor:"#fff",plot_bgcolor:"#fff",font:{family:"Inter, system-ui, sans-serif",color:"#253b59",size:12},margin:{l:62,r:26,t:36,b:62},hoverlabel:{bgcolor:"white"}};
+let DATA,state={borough:"all",station:null,metric:"recovery"};
+const pct=v=>v==null?"—":`${v.toFixed(1)}%`,copy=v=>JSON.parse(JSON.stringify(v));
+
+fetch("data.json").then(r=>{if(!r.ok)throw Error("Data failed to load");return r.json()}).then(data=>{DATA=data;state.station=data.defaultStation;setup();renderSummary();renderOverview();renderExplore()}).catch(e=>document.querySelector("main").insertAdjacentHTML("afterbegin",`<p class="load-error">${e.message}. Please refresh the page.</p>`));
+
+function setup(){
+  const borough=document.querySelector("#borough-select");[...new Set(DATA.stations.map(d=>d.borough))].sort().forEach(n=>borough.add(new Option(n,n)));
+  borough.addEventListener("change",e=>{state.borough=e.target.value;fillStations();renderMap()});
+  document.querySelector("#station-select").addEventListener("change",e=>{state.station=e.target.value;renderExplore()});
+  document.querySelectorAll('input[name="metric"]').forEach(i=>i.addEventListener("change",e=>{state.metric=e.target.value;renderHeatmap()}));
+  fillStations();
+}
+function fillStations(){
+  const select=document.querySelector("#station-select"),rows=DATA.stations.filter(d=>state.borough==="all"||d.borough===state.borough).sort((a,b)=>a.name.localeCompare(b.name));
+  select.replaceChildren(...rows.map(d=>new Option(`${d.name} — ${d.borough}`,d.id)));
+  if(rows.some(d=>d.id===state.station))select.value=state.station;else{state.station=rows[0].id;select.value=state.station;renderDetails()}
+}
+function renderSummary(){const s=DATA.summary;document.querySelector("#high-kpi").textContent=pct(s.highest_borough_rate);document.querySelector("#low-kpi").textContent=pct(s.lowest_borough_rate);document.querySelector("#day-kpi").textContent=`${pct(s.weekend_rate)} / ${pct(s.weekday_rate)}`}
+function renderOverview(){renderDistribution();renderWeekly()}
+
+function renderDistribution(){
+  const eligible=DATA.stations.filter(d=>d.v19>=100&&d.recovery!=null),order=["Bronx","Manhattan","Queens","Brooklyn"];
+  const stats=order.map(b=>{const values=eligible.filter(d=>d.borough===b).map(d=>d.recovery).sort((a,b)=>a-b),q=p=>{const i=(values.length-1)*p,l=Math.floor(i),h=Math.ceil(i);return values[l]+(values[h]-values[l])*(i-l)};return{b,n:values.length,q1:q(.25),m:q(.5),q3:q(.75)}}),labels=stats.map(d=>`${d.b} (n=${d.n})`);
+  const points={type:"scatter",mode:"markers",x:eligible.map(d=>d.recovery),y:eligible.map(d=>`${d.borough} (n=${stats.find(s=>s.b===d.borough).n})`),text:eligible.map(d=>d.name),customdata:eligible.map(d=>[d.borough,d.v19,d.v24]),marker:{size:7,color:"#6f879d",opacity:.42,line:{color:"#fff",width:.5}},hovertemplate:"<b>%{text}</b><br>%{customdata[0]}<br>Recovery: %{x:.1f}%<br>2019 avg: %{customdata[1]:,.0f}<br>2024 avg: %{customdata[2]:,.0f}<extra></extra>"};
+  const summary={type:"scatter",mode:"markers",name:"Median and IQR",x:stats.map(d=>d.m),y:labels,marker:{size:11,symbol:"diamond",color:"#17212b"},error_x:{type:"data",symmetric:false,array:stats.map(d=>d.q3-d.m),arrayminus:stats.map(d=>d.m-d.q1),color:"#17212b",thickness:3,width:7},hovertemplate:"Median: %{x:.1f}%<extra></extra>"};
+  const layout={...copy(BASE),margin:{l:125,r:24,t:50,b:68},xaxis:{title:"October 2024 entries as % of October 2019",range:[0,220],ticksuffix:"%",fixedrange:true},yaxis:{categoryorder:"array",categoryarray:labels,fixedrange:true},legend:{orientation:"h",x:1,xanchor:"right",y:1.14},shapes:[{type:"line",x0:100,x1:100,y0:0,y1:1,yref:"paper",line:{color:"#374151",width:2,dash:"dot"}}],annotations:[{x:100,y:1.05,yref:"paper",text:"100% baseline",showarrow:false,xanchor:"left"}]};Plotly.newPlot("distribution-chart",[points,summary],layout,CONFIG)
+}
+function renderWeekly(){const labels=["Oct 1–7","Oct 8–14","Oct 15–21","Oct 22–28"],traces=Object.keys(COLORS).sort().map(b=>{const rows=DATA.weekly.filter(d=>d.borough===b);return{type:"scatter",mode:"lines+markers",name:b,x:labels,y:rows.map(d=>d.recovery),line:{color:COLORS[b],width:3},marker:{size:8},hovertemplate:"%{x}<br>Recovery: %{y:.1f}%<extra>"+b+"</extra>"}}),layout={...copy(BASE),margin:{l:62,r:24,t:58,b:62},yaxis:{title:"Recovery (%)",range:[45,95]},xaxis:{fixedrange:true},legend:{orientation:"h",x:0,y:1.16},hovermode:"x unified",shapes:[{type:"line",x0:0,x1:1,xref:"paper",y0:100,y1:100,line:{color:"#374151",dash:"dot"}}]};Plotly.newPlot("weekly-chart",traces,layout,CONFIG)}
+
+const selected=()=>DATA.stations.find(d=>d.id===state.station);
+function renderExplore(){renderMap();renderDetails()}
+function renderDetails(){const s=selected();document.querySelector("#selected-name").textContent=`${s.name} · ${s.borough}`;document.querySelector("#selected-recovery").textContent=pct(s.recovery);renderHeatmap();renderTrend()}
+function renderMap(){
+  const rows=DATA.stations.filter(d=>state.borough==="all"||d.borough===state.borough),s=selected(),base={type:"scattergeo",mode:"markers",lon:rows.map(d=>d.lon),lat:rows.map(d=>d.lat),text:rows.map(d=>d.name),customdata:rows.map(d=>[d.id,d.borough,d.v19,d.v24,d.recovery]),marker:{size:6,color:rows.map(d=>d.recovery),colorscale:[[0,"#2166ac"],[.5,"#f7f7f7"],[1,"#b35806"]],cmin:50,cmid:100,cmax:125,opacity:.68,line:{color:"#fff",width:.3},colorbar:{title:"Recovery (%)",thickness:13,len:.68,tickvals:[50,75,100,125],ticktext:["≤50","75","100 baseline","≥125"]}},hovertemplate:"<b>%{text}</b><br>%{customdata[1]}<br>Recovery: %{customdata[4]:.1f}%<br>2019 avg: %{customdata[2]:,.0f}<br>2024 avg: %{customdata[3]:,.0f}<extra>Click to select</extra>"},traces=[base];
+  if(rows.some(d=>d.id===s.id))traces.push({type:"scattergeo",mode:"markers",lon:[s.lon],lat:[s.lat],customdata:[[s.id]],marker:{size:16,color:[s.recovery],colorscale:[[0,"#2166ac"],[.5,"#f7f7f7"],[1,"#b35806"]],cmin:50,cmid:100,cmax:125,showscale:false,line:{color:"#111827",width:3}},hoverinfo:"skip"});
+  const lats=rows.map(d=>d.lat),lons=rows.map(d=>d.lon),pad=(v,min)=>Math.max((Math.max(...v)-Math.min(...v))*.055,min),layout={...copy(BASE),margin:{l:6,r:92,t:12,b:18},geo:{projection:{type:"mercator"},visible:false,bgcolor:"#f4f7fa",showland:true,landcolor:"#eef2f6",showocean:true,oceancolor:"#dbe9f2",lataxis:{range:[Math.min(...lats)-pad(lats,.012),Math.max(...lats)+pad(lats,.012)]},lonaxis:{range:[Math.min(...lons)-pad(lons,.016),Math.max(...lons)+pad(lons,.016)]}}};
+  Plotly.newPlot("map-chart",traces,layout,{...CONFIG,scrollZoom:false}).then(plot=>plot.on("plotly_click",e=>{const id=e.points[0]?.customdata?.[0];if(id){state.station=String(id);document.querySelector("#station-select").value=state.station;renderExplore()}}))
+}
+function renderHeatmap(){
+  const v=DATA.hourly[state.station],z=[],custom=[];for(let day=0;day<7;day++){z.push((state.metric==="recovery"?v.r:v.v24).slice(day*24,(day+1)*24));custom.push(Array.from({length:24},(_,h)=>[v.v19[day*24+h],v.v24[day*24+h],v.r[day*24+h]]))}
+  const recovery=state.metric==="recovery",trace={type:"heatmap",z,x:Array.from({length:24},(_,i)=>i),y:DATA.weekdays,customdata:custom,colorscale:recovery?[[0,"#2166ac"],[.5,"#f7f7f7"],[1,"#b35806"]]:"Cividis",zmin:recovery?40:0,zmid:recovery?100:undefined,zmax:recovery?160:undefined,colorbar:{title:recovery?"Recovery (%)":"2024 avg entries",thickness:13,tickvals:recovery?[40,70,100,130,160]:undefined,ticktext:recovery?["≤40","70","100 baseline","130","≥160"]:undefined},hovertemplate:recovery?"%{y}, %{x}:00<br>Recovery: %{z:.1f}%<br>2019 avg: %{customdata[0]:,.0f}<br>2024 avg: %{customdata[1]:,.0f}<extra></extra>":"%{y}, %{x}:00<br>2024 avg: %{z:,.0f}<br>2019 avg: %{customdata[0]:,.0f}<br>Recovery: %{customdata[2]:.1f}%<extra></extra>"},layout={...copy(BASE),margin:{l:78,r:82,t:28,b:70},xaxis:{title:"Hour of day",dtick:2,fixedrange:true},yaxis:{autorange:"reversed",fixedrange:true}};Plotly.newPlot("heatmap-chart",[trace],layout,{...CONFIG,modeBarButtonsToRemove:["zoom2d","pan2d","select2d","lasso2d"]})
+}
+function renderTrend(){const s=selected(),months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],traces=[{type:"scatter",mode:"lines+markers",name:"Selected station",x:months,y:DATA.monthly[state.station],line:{color:"#5b3c88",width:3},marker:{size:8},hovertemplate:"%{x}<br>Recovery: %{y:.1f}%<extra>Selected station</extra>"},{type:"scatter",mode:"lines+markers",name:`${s.borough} total`,x:months,y:DATA.boroughMonthly[s.borough],line:{color:"#168aad",width:3,dash:"dash"},marker:{size:8,symbol:"square"},hovertemplate:"%{x}<br>Recovery: %{y:.1f}%<extra>"+s.borough+" total</extra>"}],layout={...copy(BASE),margin:{l:66,r:24,t:66,b:64},xaxis:{title:"Month"},yaxis:{title:"Recovery (%)",rangemode:"tozero"},legend:{orientation:"h",x:1,xanchor:"right",y:1.18},hovermode:"x unified",shapes:[{type:"line",x0:0,x1:1,xref:"paper",y0:100,y1:100,line:{color:"#374151",dash:"dot"}}],annotations:[{x:1,xref:"paper",y:100,text:"100% = 2019 baseline",showarrow:false,xanchor:"right",yshift:-12}]};Plotly.newPlot("trend-chart",traces,layout,CONFIG)}

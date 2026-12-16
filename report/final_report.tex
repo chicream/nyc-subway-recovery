@@ -8,6 +8,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{microtype}
 \usepackage{graphicx}
+\usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
@@ -33,6 +34,7 @@
 
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcommand{\sourceNote}[1]{\vspace{-2pt}{\footnotesize\textcolor{muted}{#1}}}
+\newcommand{\reportfigurewidth}{0.90\textwidth}
 
 \begin{document}
 
@@ -47,7 +49,7 @@
   \vspace{0.25in}
   \begin{tabular}{@{}p{1.55in}p{4.65in}@{}}
     \textbf{Full name} & Zhaorui Zeng \\
-    \textbf{Date of submission} & December 4, 2026 \\
+    \textbf{Date of submission} & December 11, 2026 \\
     \textbf{Course and section} & Information Visualization \\
     \textbf{Instructor} & Raz Saremi \\
     \textbf{Assignment title} & Final Project Report \\
@@ -69,7 +71,7 @@ Instructor: Raz Saremi}}
 \maketitle
 
 \begin{abstract}
-This project investigates how unevenly New York City subway ridership recovered after the COVID-19 disruption across station complexes, boroughs, weekdays, hours, and months. The working system links an offline-safe station geography view to a weekday-by-hour heatmap and a monthly station-versus-borough recovery profile. The primary fine-grained comparison uses exactly matched Monday--Sunday weeks, October 7--13, 2019 and October 7--13, 2024, while the monthly profile compares each month of 2024 with the same month in 2019. Official MTA hourly ridership estimates are aggregated across fare classes, normalized by observed dates, and cached as compact files for reliable local use. The matched-week evidence shows substantial unevenness: Queens reached 77.5\% of its 2019 level, compared with 63.7\% in the Bronx; weekend recovery was 81.5\%, compared with 74.0\% on weekdays. These results are descriptive and do not represent full-year borough recovery or establish causality. The contribution is a reproducible linked-view workflow that lets a user move from citywide spatial context to the temporal rhythm of a selected station complex.
+This project investigates how unevenly New York City subway ridership recovered after the COVID-19 disruption across station complexes, boroughs, weekdays, hours, and months. The working system links a borough station-distribution view and compact geography view to a weekday-by-hour heatmap, a four-week variability view, and a monthly station-versus-borough recovery profile. The primary fine-grained comparison uses all 31 days of October 2019 and October 2024. Four complete, non-overlapping seven-day windows with identical weekday composition quantify within-month variability, while the monthly profile compares each month of 2024 with the same month in 2019. The full-October evidence shows substantial unevenness: aggregate recovery reached 77.8\% in Queens and 62.0\% in the Bronx; weekend recovery reached 86.2\%, compared with 71.7\% on weekdays. Weekly borough recovery ranges span 5.0--6.8 percentage points, and station counts, medians, and interquartile ranges expose spatial variation hidden by aggregate values. These results are descriptive and do not represent full-year recovery or establish causality. The contribution is a reproducible linked-view workflow that makes both spatial spread and temporal sensitivity visible.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -94,17 +96,19 @@ The project is designed for exploratory analysis rather than prediction. Its tar
 \toprule
 \textbf{Task} & \textbf{Question answered} & \textbf{Primary view} \\
 \midrule
-\textbf{T1 Spatial comparison} & Which station complexes and boroughs recovered more or less? & Station map \\
-\textbf{T2 Temporal diagnosis} & At one station, which weekdays and hours recovered most or least? & Weekday-hour heatmap \\
-\textbf{T3 Rhythm comparison} & How did weekday, weekend, morning, and evening patterns differ? & Heatmap and findings \\
-\textbf{T4 Context} & How does a selected station compare with its borough across months? & Monthly profile \\
+\textbf{T1 Distribution comparison} & Which boroughs recovered more or less, and how much do stations vary within each borough? & Borough distribution \\
+\textbf{T2 Spatial context} & Where are high- and low-recovery station complexes located? & Compact station map \\
+\textbf{T3 Temporal diagnosis} & At one station, which weekdays and hours recovered most or least? & Weekday-hour heatmap \\
+\textbf{T4 Rhythm comparison} & How did weekday, weekend, morning, and evening patterns differ? & Heatmap and findings \\
+\textbf{T5 Sensitivity} & Are borough findings stable across multiple complete weeks? & Weekly variability \\
+\textbf{T6 Context} & How does a selected station compare with its borough across months? & Monthly profile \\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
 \subsection{Contribution}
 
-This is not another ranking of busy stations. It is a linked spatial and temporal view of how the rhythm of subway use changed after the pandemic. The system emphasizes comparison to a documented baseline, preserves missing baselines, and exposes absolute values in hover details instead of reducing the analysis to a single score.
+The contribution is a linked spatial and temporal workflow for inspecting how the rhythm of subway use changed after the pandemic. The system combines station-level distributions, geographic context, hourly detail, matched-week sensitivity, and monthly trends; it emphasizes a documented baseline, preserves missing baselines, and exposes absolute values in hover details instead of reducing the analysis to a single score.
 
 \section{Related Work}
 
@@ -140,7 +144,7 @@ The project uses the official MTA Subway Hourly Ridership datasets for 2017--201
 
 \subsection{Scope and Retrieval}
 
-For the spatial and weekday-hour views, the pipeline retrieves exactly October 7--13 in 2019 and 2024. Both periods are Monday through Sunday, which controls weekday composition and supports a compact offline cache. The monthly profile uses all calendar months in 2019 and 2024 through TransitLab's typed monthly Parquet mirror of the same official values~\cite{transitlab}. Equivalent high-dimensional Socrata requests repeatedly timed out. The authority remains the MTA source; the mirror is a reproducible transport route.
+For the distribution, spatial, and weekday-hour views, the pipeline uses every service date from October 1--31 in 2019 and 2024. Hourly cells are normalized by their observed matching dates, preventing a weekday that appears five times in one month from being compared directly with a weekday that appears four times in the other. A separate sensitivity view divides October 1--28 into four complete non-overlapping windows: October 1--7, 8--14, 15--21, and 22--28. October 1 falls on the same weekday in both years, so every paired window contains the same seven weekdays. October 29--31 remain in the full-month findings but are excluded from the weekly view to avoid unequal partial weeks. The monthly profile uses all calendar months in 2019 and 2024 through TransitLab's typed monthly Parquet mirror of the same official values~\cite{transitlab}. Equivalent high-dimensional Socrata requests repeatedly timed out. The authority remains the MTA source; the mirror is a reproducible transport route.
 
 \subsection{Transformation Pipeline}
 
@@ -156,29 +160,36 @@ Aggregate & Sum ridership across payment and fare-class rows & Avoid unstable fa
 Normalize & Divide totals by observed service dates & Make periods with different date counts comparable \\
 Match & Retain station complex IDs present in both periods & Ensure like-for-like comparison \\
 Canonicalize & Use one row and median coordinates per complex & Prevent duplicate transfer-complex totals \\
-Cache & Write compact hourly and monthly CSV aggregates & Fast, secret-free application startup \\
+Cache & Write compact hourly, weekly, and monthly CSV aggregates & Fast, secret-free application startup \\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
-The final matched set contains 423 station complexes. The committed processed cache is approximately 3.03 MB. One additional complex appears in the 2024 period file but is excluded because it lacks a matched 2019 complex ID. Missing or zero 2019 baselines remain missing rather than becoming zero.
+The final matched set contains 424 station complexes present in both October files. Each period contains 31 observed dates. The borough distribution includes 423 complexes after excluding one station with fewer than 100 average daily entries in the 2019 baseline; this threshold prevents an unstable percentage from a very small denominator. Missing or zero 2019 baselines remain missing rather than becoming zero.
 
 \subsection{Recovery Definition}
 
 For each matched unit, recovery is calculated as
-\[
-\text{Recovery rate (\%)} =
-100 \times \frac{\text{average 2024 entries per observed date}}
+\begin{multline*}
+\text{Recovery rate (\%)} = 100 \times {}\\
+\frac{\text{average 2024 entries per observed date}}
 {\text{average 2019 entries per observed date}}.
-\]
+\end{multline*}
 Matching is performed at the month, weekday, and hour level whenever the view supports that detail. A value of 100\% indicates the 2019 baseline; 80\% indicates 20\% below baseline.
 
 \section{Visualization Design and Methodology}
 
 \begin{figure*}[!t]
   \centering
-  \includegraphics[width=0.82\textwidth]{overview-map.png}
-  \caption{Offline-safe station-complex geography. Circle area represents 2024 average daily entries; color represents recovery around the 100\% baseline.}
+  \includegraphics[width=\reportfigurewidth]{borough-distribution.png}
+  \caption{Station-level October recovery by borough. Dots are eligible station complexes; diamonds and horizontal intervals show borough medians and interquartile ranges, and axis labels report station counts.}
+  \label{fig:distribution}
+\end{figure*}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\reportfigurewidth]{overview-map.png}
+  \caption{Offline-safe station-complex geography. Small semi-transparent points reduce occlusion in dense corridors; color represents recovery around the 100\% baseline, and a separate dark ring identifies the selected station.}
   \label{fig:map}
 \end{figure*}
 
@@ -189,18 +200,20 @@ Matching is performed at the month, weekday, and hour level whenever the view su
 \toprule
 \textbf{View} & \textbf{Marks and channels} & \textbf{Design rationale} \\
 \midrule
-Station map & Position = longitude/latitude; area = entries; color = recovery & Spatial overview with magnitude and baseline comparison \\
+Distribution & Position = recovery/borough; point = station; diamond and interval = median/IQR & Direct borough comparison with station counts and spread \\
+Station map & Position = longitude/latitude; fixed-size point; color = recovery & Compact spatial context without volume-driven occlusion \\
 Heatmap & Position = weekday/hour; color = recovery or 2024 entries & Compact display of the full $7\times24$ temporal rhythm \\
+Weekly variability & Position = matched week/recovery; line = borough & Tests sensitivity across four complete weeks \\
 Monthly profile & Position = month/recovery; line and marker shape = series & Comparable normalized trajectories for station and borough \\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
-The blue-orange diverging palette is centered at 100\%, making the baseline perceptually explicit without relying on red-green opposition. Absolute entries use Cividis. The selected station receives a dark outline, and monthly series differ by line style and marker shape as well as color. Circle size uses an area-based transformation and keeps a fixed reference when borough filters change, so filtering does not visually rescale the same station.
+The blue-orange diverging palette is centered at 100\%, and every recovery legend labels 100\% as the 2019 baseline. Absolute entries use Cividis. The selected station receives a dark outline and larger point, and monthly series differ by line style and marker shape as well as color. Map markers use fixed five-pixel semi-transparent points so dense Manhattan complexes remain more separable; a 15-pixel dark ring preserves the selected station cue. The distribution remains the primary view for exact station comparison, excludes only the unstable low-baseline station, and reports the sample size for every borough.
 
 \section{System Description and Implementation}
 
-The application is implemented in Python with Dash~\cite{dash}, Plotly~\cite{plotly}, Pandas, DuckDB, and compact CSV caches. Downloading and preprocessing are separated from visualization. The app loads only pre-aggregated files, computes lightweight comparisons in memory, and constructs three Plotly figures in a linked Dash callback. No API key, Mapbox token, or network request is required at startup.
+The application is implemented in Python with Dash~\cite{dash}, Plotly~\cite{plotly}, Pandas, DuckDB, and compact CSV caches. Downloading and preprocessing are separated from visualization. The app loads only pre-aggregated files, computes lightweight comparisons in memory, and constructs four Plotly figures in a linked Dash callback. No API key, Mapbox token, or network request is required at startup.
 
 \begin{table*}[!t]
 \centering
@@ -209,34 +222,34 @@ The application is implemented in Python with Dash~\cite{dash}, Plotly~\cite{plo
 \toprule
 \textbf{Source records} & & \textbf{Preprocessing} & & \textbf{Cached aggregates} & & \textbf{Dash views} \\
 \midrule
-MTA hourly data & $\rightarrow$ & Filter, sum, normalize, match & $\rightarrow$ & Station-hour and station-month files & $\rightarrow$ & Map, heatmap, monthly profile \\
+MTA hourly data & $\rightarrow$ & Filter, sum, normalize, match & $\rightarrow$ & Hourly, weekly, and monthly files & $\rightarrow$ & Distribution, map, heatmap, variability, profile \\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
 \subsection{Linked Interaction}
 
-Clicking a station circle updates the selected-station KPI, heatmap, and monthly profile. Station search provides an accessible alternative. A borough filter changes only the visible map subset; the Citywide recovery KPI is computed from unfiltered data and remains stable. The heatmap toggle switches between normalized recovery and 2024 absolute entries. Reset restores the representative Times Square default. Hover details preserve 2019 values, 2024 values, and recovery.
+Clicking a station dot or map circle updates the selected-station KPI, distribution highlight, map highlight, heatmap, and monthly profile. Station search provides an accessible alternative. A borough filter changes only the visible map subset; the Citywide recovery KPI is computed from unfiltered data and remains stable. The heatmap toggle switches between normalized recovery and 2024 absolute entries, changing both cell values and the legend. Reset restores the representative Times Square default. Hover details preserve 2019 values, 2024 values, and recovery.
 
 \begin{figure*}[!t]
   \centering
-  \includegraphics[width=0.92\textwidth]{times-square-heatmap.png}
-  \caption{Times Square weekday-hour recovery for the matched October week. Missing cells remain visibly missing, and zoom is locked to preserve the full week and 24-hour frame.}
+  \includegraphics[width=\reportfigurewidth]{times-square-heatmap.png}
+  \caption{Times Square weekday-hour recovery across full October. The diverging legend identifies 100\% as the 2019 baseline, and zoom is locked to preserve the full week and 24-hour frame.}
   \label{fig:heatmap}
 \end{figure*}
 
 \subsection{Reliability and Performance}
 
-The automated suite contains 16 tests covering metric calculation, observed-date normalization, fare-row aggregation, missing baselines, weekday ordering, station-complex deduplication, citywide KPI invariance, fixed map scaling, locked heatmap axes, monthly cache integrity, and hover metadata. On December 3, 2026, all 16 tests passed with three Dash deprecation warnings under Python 3.14.5. The Flask test client returned HTTP 200. Across 20 callback constructions, median time was 56.19 ms, p95 was 87.67 ms, and maximum time was 109.13 ms on the development machine.
+The automated suite contains 22 tests covering metric calculation, observed-date normalization, fare-row aggregation, missing baselines, weekday ordering, station-complex deduplication, citywide KPI invariance, full-October coverage, four-week cache coverage, nonzero weekly variation, linked station updates, metric-switch behavior, distribution statistics, locked heatmap axes, monthly cache integrity, and hover metadata. On December 11, 2026, all 22 tests passed with three Dash deprecation warnings under Python 3.14.5. The Flask test client returned HTTP 200. Browser verification separately checks that the visible station card, heatmap, trend, and legend change after interaction.
 
 \section{Results and Insights}
 
-All fine-grained findings below refer only to October 7--13 in each year. They are calculated from processed official aggregates, not estimated from chart appearance. The comparisons are descriptive and should not be interpreted as the effect of the pandemic alone.
+All fine-grained findings below refer to the complete month of October in each year. They are calculated from processed official aggregates, not estimated from chart appearance. The comparisons are descriptive and should not be interpreted as the effect of the pandemic alone.
 
 \subsection{Borough Recovery Was Uneven}
 
 \begin{table}[!t]
-\caption{Matched-week borough recovery, October 7--13}
+\caption{Full-October aggregate borough recovery}
 \label{tab:borough-recovery}
 \centering
 \scriptsize
@@ -245,27 +258,38 @@ All fine-grained findings below refer only to October 7--13 in each year. They a
 \toprule
 \textbf{Borough} & \textbf{2019/day} & \textbf{2024/day} & \textbf{Recovery} \\
 \midrule
-Queens & 684,194 & 530,392 & 77.5\% \\
-Brooklyn & 1,058,827 & 814,428 & 76.9\% \\
-Manhattan & 2,721,006 & 2,052,489 & 75.4\% \\
-Bronx & 398,044 & 253,443 & 63.7\% \\
+Queens & 698,971 & 544,130 & 77.8\% \\
+Brooklyn & 1,088,755 & 815,596 & 74.9\% \\
+Manhattan & 2,809,421 & 2,085,908 & 74.2\% \\
+Bronx & 408,982 & 253,725 & 62.0\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Queens had the highest matched-week recovery at 77.5\%, while the Bronx had the lowest at 63.7\%, a gap of 13.8 percentage points. This does not mean Queens had more riders in absolute terms; the map separates 2024 magnitude, encoded by circle area, from recovery, encoded by color.
+Queens had the highest aggregate October recovery at 77.8\%, while the Bronx had the lowest at 62.0\%, a gap of 15.8 percentage points. Aggregate recovery should not be read as uniform borough-wide recovery. The station distribution reports 79 Queens complexes and 68 Bronx complexes in the matched data; after the low-baseline threshold, Queens has $n=78$ with a 72.9\% station median (IQR 64.8--82.7\%), while the Bronx has $n=68$ with a 61.2\% median (IQR 56.0--65.6\%).
 
 \subsection{Weekends Recovered More Than Weekdays}
 
-Average station-hour entries reached 81.5\% of the 2019 level on the weekend, compared with 74.0\% on weekdays, a 7.5-point difference. This supports the design focus on temporal shape: a single citywide total would hide the contrast between commuting days and discretionary weekend use.
+Average station-hour entries reached 86.2\% of the 2019 level on the weekend, compared with 71.7\% on weekdays, a 14.5-point difference. This supports the design focus on temporal shape: a single citywide total would hide the contrast between commuting days and discretionary weekend use.
 
 \subsection{The Morning Peak Lagged the Evening Peak}
 
-The 7:00--9:59 AM period recovered to 69.4\%, while the 16:00--18:59 PM period reached 75.3\%. The 5.9-point gap is consistent with an asymmetric return of daily rhythms, but it should not be assigned to remote work or another cause without service, employment, and event controls.
+The 7:00--9:59 AM period recovered to 66.9\%, while the 16:00--18:59 PM period reached 73.9\%. The 7.0-point gap is consistent with an asymmetric return of daily rhythms, but it should not be assigned to remote work or another cause without service, employment, and event controls.
+
+\subsection{Borough Rankings Persisted Across Four Complete Weeks}
 
 \begin{figure*}[!t]
   \centering
-  \includegraphics[width=0.92\textwidth]{times-square-comparison.png}
+  \includegraphics[width=\reportfigurewidth]{weekly-variability.png}
+  \caption{Borough recovery across four complete matched seven-day windows. Each 2019--2024 pair has identical weekday composition. The lines expose within-month variation rather than relying on a single selected week.}
+  \label{fig:weekly-variability}
+\end{figure*}
+
+Queens remained the highest-recovery borough in all four windows, ranging from 74.3\% to 79.3\%; the Bronx remained the lowest, ranging from 58.9\% to 63.9\%. Brooklyn ranged from 71.3\% to 78.0\%, and Manhattan from 70.3\% to 76.5\%. The within-borough ranges were 5.0--6.8 percentage points. Thus, the headline ordering is not produced by one unusually favorable or unfavorable week, although the magnitude varies enough that single-week estimates would be misleadingly precise.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\reportfigurewidth]{times-square-comparison.png}
   \caption{Times Square and Manhattan monthly recovery profiles. Both series use the same-month 2019 baseline of 100; absolute daily entries remain available in hover details.}
   \label{fig:trend}
 \end{figure*}
@@ -273,21 +297,21 @@ The 7:00--9:59 AM period recovered to 69.4\%, while the 16:00--18:59 PM period r
 \section{Limitations and Future Work}
 
 \begin{itemize}
-  \item \textbf{Matched-week scope.} Station, weekday, hour, borough, and peak findings use one October week and do not represent full-year 2024 recovery.
+  \item \textbf{Full-October scope.} Station, weekday, hour, borough, and peak findings use one complete October and do not represent full-year 2024 recovery. Four matched weeks reveal within-month sensitivity but cannot measure seasonal variability.
   \item \textbf{Descriptive evidence.} Closures, maintenance, weather, holidays, sports events, land-use change, and service changes may affect observed entries.
   \item \textbf{Measurement.} The data estimate entries, not complete trips, exits, passenger destinations, or internal station-complex transfers.
   \item \textbf{Station matching.} IDs are matched directly; a longer historical study should audit complex reconfigurations and coordinate changes.
   \item \textbf{Geographic context.} The token-free plot is reliable offline but does not provide street or neighborhood boundaries.
-  \item \textbf{Evaluation.} A five-task usability inspection and three-scenario local callback benchmark are complete, but a formal external-participant study has not been conducted. Across 100 runs per scenario, median callback construction ranged from 47.57 to 50.54 ms and all 95th-percentile values remained below 53 ms on the test machine.
+  \item \textbf{Evaluation.} A five-task usability inspection and three-scenario local callback benchmark are complete, but a formal external-participant study has not been conducted. Across 100 runs per scenario, median callback construction ranged from 60.92 to 63.72 ms and 95th-percentile values ranged from 61.57 to 70.79 ms on the test machine.
 \end{itemize}
 
 \subsection{Future Work}
 
-The next analytical step is a complete 2017--2019 baseline and full-year station-hour comparison, provided retrieval remains reproducible. Event and service-disruption annotations would help distinguish persistent rhythm changes from one-week anomalies. A small task-based user study could evaluate whether the linked map-first workflow improves discovery compared with separate static charts. Neighborhood socioeconomic data could support an equity analysis, but only with careful causal framing and privacy-aware aggregation.
+The next analytical step is a complete 2017--2019 baseline and full-year station-hour comparison, provided retrieval remains reproducible. Event and service-disruption annotations would help distinguish persistent rhythm changes from month-specific anomalies. A small task-based user study could evaluate whether the linked distribution-first workflow improves discovery compared with separate static charts. Neighborhood socioeconomic data could support an equity analysis, but only with careful causal framing and privacy-aware aggregation.
 
 \section{Conclusion}
 
-Rewriting the Rush Hour turns official hourly ridership records into a linked spatial-temporal analysis. The system moves from a citywide station overview to the weekday-hour rhythm and monthly context of a selected station complex, while preserving a clear 2019 baseline and absolute values. The verified matched-week results show that recovery was uneven across both place and time: Queens reached 77.5\% while the Bronx reached 63.7\%, and weekends reached 81.5\% compared with 74.0\% on weekdays. The main contribution is not a definitive causal account of post-pandemic transit change. It is a tested, reproducible interface that makes the uneven shape of recovery visible and inspectable.
+Rewriting the Rush Hour turns official hourly ridership records into a linked spatial-temporal analysis. The system moves from borough station distributions and compact geographic context to matched-week sensitivity, weekday-hour rhythm, and the monthly context of a selected station complex, while preserving a clear 2019 baseline and absolute values. The verified full-October results show that recovery was uneven across both place and time: aggregate recovery reached 77.8\% in Queens and 62.0\% in the Bronx, while weekends reached 86.2\% compared with 71.7\% on weekdays. Four complete paired weeks preserve the borough ordering while showing 5.0--6.8 percentage points of within-month variation. The main contribution is not a definitive causal account of post-pandemic transit change. It is a tested, reproducible interface that exposes aggregate differences, station spread, and temporal sensitivity.
 
 \subsection*{Reproducibility Summary}
 
@@ -355,6 +379,6 @@ Plotly Technologies Inc.
 
 \end{thebibliography}
 
-\sourceNote{All numeric findings are generated by the repository's analysis scripts from the committed processed data. Matched-week claims are limited to October 7--13, 2019 versus October 7--13, 2024.}
+\sourceNote{All numeric findings are generated by the repository's analysis scripts from the committed processed data. Fine-grained claims are limited to October 1--31, 2019 versus October 1--31, 2024.}
 
 \end{document}

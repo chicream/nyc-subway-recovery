@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive atlas of how NYC subway ridership recovered across stations, boroughs, weekdays, hours, and months.">
+  <title>Rewriting the Rush Hour</title>
+  <link rel="preconnect" href="https://cdn.plot.ly"><link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the project</a>
+  <header class="masthead">
+    <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true"></span><span>NYC subway recovery atlas</span></a>
+    <nav aria-label="Project sections"><a href="#overview">Overview</a><a href="#explore">Explore</a><a href="#findings">Findings</a><a href="#method">Method</a></nav>
+    <a class="repo-link" href="https://github.com/chicream/nyc-subway-recovery">View source</a>
+  </header>
+  <main id="main">
+    <section class="hero" id="overview">
+      <div class="hero-copy"><p class="eyebrow">FULL-OCTOBER COMPARISON · 2019 VS. 2024</p><h1>Rewriting the<br><em>Rush Hour</em></h1><p class="lede">How unevenly did subway ridership recover across New York City—and how did the shape of the day change?</p><div class="hero-actions"><a class="button primary" href="#explore">Explore the stations</a><a class="button secondary" href="#method">Read the method</a></div></div>
+      <div class="hero-summary" aria-label="Study scope"><div><strong>424</strong><span>matched station complexes</span></div><div><strong>31 + 31</strong><span>October days compared</span></div><div><strong>4</strong><span>matched seven-day windows</span></div><p>Recovery is indexed to the same period in 2019. <b>100%</b> means the baseline was reached.</p></div>
+    </section>
+
+    <section class="section overview-section" aria-labelledby="big-picture-title">
+      <div class="section-heading"><div><p class="eyebrow">THE BIG PICTURE</p><h2 id="big-picture-title">One recovery story, four different borough patterns</h2></div><p>Station-level spread prevents borough averages from hiding how uneven the system remained.</p></div>
+      <div class="kpi-grid"><article><span>Highest borough aggregate</span><strong id="high-kpi">77.8%</strong><p>Queens, with station count and spread shown below.</p></article><article><span>Lowest borough aggregate</span><strong id="low-kpi">62.0%</strong><p>The Bronx recovered more slowly across all four matched weeks.</p></article><article><span>Day-type contrast</span><strong id="day-kpi">86.2% / 71.7%</strong><p>Weekend recovery outpaced weekday recovery.</p></article></div>
+      <div class="chart-grid overview-grid">
+        <article class="chart-card wide"><div class="card-heading"><div><span>DISTRIBUTION</span><h3>Every station, grouped by borough</h3></div><p>Diamond = median · bar = IQR</p></div><div id="distribution-chart" class="chart" aria-label="Station recovery distribution by borough"></div></article>
+        <article class="chart-card"><div class="card-heading"><div><span>VARIABILITY</span><h3>Four matched October weeks</h3></div><p>Same weekday composition</p></div><div id="weekly-chart" class="chart" aria-label="Weekly recovery variability by borough"></div></article>
+      </div>
+    </section>
+
+    <section class="section explore-section" id="explore" aria-labelledby="explore-title">
+      <div class="section-heading light"><div><p class="eyebrow">EXPLORE THE DATA</p><h2 id="explore-title">Choose a station and follow it across space and time</h2></div><p>Map selection updates the weekday–hour pattern and same-month comparison.</p></div>
+      <div class="controls"><label>Borough<select id="borough-select"><option value="all">All boroughs</option></select></label><label>Station complex<select id="station-select"></select></label><fieldset><legend>Heatmap metric</legend><label><input type="radio" name="metric" value="recovery" checked> Recovery</label><label><input type="radio" name="metric" value="entries"> 2024 entries</label></fieldset></div>
+      <div class="selection-strip"><div><span>Selected station</span><strong id="selected-name">Loading…</strong></div><div><span>Station recovery</span><strong id="selected-recovery">—</strong></div><div><span>Citywide recovery</span><strong>73.9%</strong></div></div>
+      <div class="chart-grid explore-grid">
+        <article class="chart-card map-card"><div class="card-heading"><div><span>SPATIAL CONTEXT</span><h3>Station-complex recovery</h3></div><p>Color centers on 100%</p></div><div id="map-chart" class="chart tall" aria-label="Map of station recovery"></div></article>
+        <article class="chart-card"><div class="card-heading"><div><span>SELECTED STATION</span><h3>Weekday × hour profile</h3></div><p>Hover for exact values</p></div><div id="heatmap-chart" class="chart tall" aria-label="Weekday by hour heatmap"></div></article>
+        <article class="chart-card full"><div class="card-heading"><div><span>SAME-MONTH BASELINE</span><h3>Station vs. borough across 2024</h3></div><p>Each month compared with 2019</p></div><div id="trend-chart" class="chart trend" aria-label="Monthly station and borough recovery"></div></article>
+      </div>
+    </section>
+
+    <section class="section findings-section" id="findings" aria-labelledby="findings-title">
+      <div class="section-heading"><div><p class="eyebrow">WHAT THE VIEWS REVEAL</p><h2 id="findings-title">Recovery was uneven across both place and time</h2></div><p>These are descriptive findings for October, not a causal claim about the entire pandemic period.</p></div>
+      <div class="finding-list"><article><span>01</span><div><h3>Borough ranking alone is not enough</h3><p>Queens led the aggregate comparison, but the station distribution exposes a wide internal spread. Counts, medians, and interquartile ranges make that uncertainty visible.</p></div></article><article><span>02</span><div><h3>The weekday commute recovered less</h3><p>Weekend recovery reached 86.2%, compared with 71.7% on weekdays—evidence that discretionary and commuter travel did not return at the same pace.</p></div></article><article><span>03</span><div><h3>The result is not carried by one week</h3><p>Four matched complete weeks preserve the borough ordering while showing a 5.0–6.8 percentage-point within-month range.</p></div></article></div>
+    </section>
+
+    <section class="section method-section" id="method" aria-labelledby="method-title">
+      <div class="section-heading light"><div><p class="eyebrow">METHOD & LIMITATIONS</p><h2 id="method-title">A matched comparison designed for honest reading</h2></div><a class="text-link" href="https://github.com/chicream/nyc-subway-recovery/blob/main/report/final_report.tex">Read the full report</a></div>
+      <div class="method-grid"><article><h3>Data</h3><p>MTA Subway Hourly Ridership from NY Open Data, aggregated to one row per station complex. The full-month comparison uses October 1–31 in both years.</p></article><article><h3>Metric</h3><p>Recovery = average 2024 entries per observed date ÷ matching 2019 average × 100. Missing and zero baselines remain missing.</p></article><article><h3>Visual encoding</h3><p>Blue–orange diverging color centers on the 100% baseline. Selection also uses a dark outline, so color is not the only cue.</p></article><article><h3>Limits</h3><p>Weather, events, closures, service changes, and historical station reconfiguration are not modeled. The analysis describes October and does not establish causality.</p></article></div>
+      <div class="source-row"><span>Official sources</span><a href="https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-2017-2019/t69i-h2me">2017–2019 dataset</a><a href="https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-2020-2024/wujg-7c2s">2020–2024 dataset</a></div>
+    </section>
+  </main>
+  <footer><div><strong>Rewriting the Rush Hour</strong><span>NYU Information Visualization · Final project</span></div><a href="https://github.com/chicream/nyc-subway-recovery">Code, report, and reproducibility</a></footer><noscript>This interactive project requires JavaScript.</noscript>
+</body></html>

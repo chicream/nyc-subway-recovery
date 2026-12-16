@@ -1,10 +1,16 @@
 # Rewriting the Rush Hour
 
+**Live project:** [chicream.github.io/nyc-subway-recovery](https://chicream.github.io/nyc-subway-recovery/)
+
+The GitHub Pages companion reproduces the core linked views entirely in the browser for peer review. The full Python/Dash application in this repository remains the reproducible research implementation.
+
 An interactive spatiotemporal atlas of NYC subway ridership recovery. The project asks:
 
 > How unevenly did subway ridership recover across station complexes, boroughs, weekdays, hours, and months, and how did the shape of rush hour change?
 
-The system links a geographic overview, a weekday-by-hour heatmap, and a monthly station-versus-borough recovery profile. It is an analytical comparison rather than a ranking of busy stations.
+The system links a borough station-distribution view, a compact geographic overview, a weekday-by-hour heatmap, a four-week variability view, and a monthly station-versus-borough recovery profile.
+
+![Station recovery distribution by borough](screenshots/borough-distribution.png)
 
 ![Station recovery overview](screenshots/overview-map.png)
 
@@ -12,11 +18,15 @@ The system links a geographic overview, a weekday-by-hour heatmap, and a monthly
 
 ![Times Square and Manhattan monthly comparison](screenshots/times-square-comparison.png)
 
+![Week-to-week borough variability](screenshots/weekly-variability.png)
+
 ## Analysis scope
 
-The map and heatmap use the exactly matched Monday-Sunday weeks **October 7-13, 2019** and **October 7-13, 2024**. This controls weekday composition and keeps the interactive hourly cache small and offline-safe. Findings from those views describe only the matched week, not either full year.
+The map, distribution, and heatmap use **all 31 days of October 2019** and **all 31 days of October 2024**. Hourly values are normalized by the number of observed matching weekdays, so weekday-hour cells remain comparable even when a weekday occurs four times in one month and five times in the other. These findings describe October, not either full year.
 
-The lower trend view uses calendar-month aggregates for all of 2019 and 2024. Each point compares a 2024 month with the same month in 2019. If those files are absent, the app falls back to the matched-week period cache and remains runnable.
+The variability view uses four complete, non-overlapping seven-day windows: October 1–7, 8–14, 15–21, and 22–28. October 1 has the same weekday in 2019 and 2024, so each paired window has identical weekday composition. This shows whether the borough ordering is stable and how much estimates move within the month. October 29–31 remain in the full-month results but are omitted from the weekly view to avoid unequal partial weeks.
+
+The monthly trend view uses calendar-month aggregates for all of 2019 and 2024. Each point compares a 2024 month with the same month in 2019. If those files are absent, the app falls back to the October period cache and remains runnable.
 
 ## Data
 
@@ -34,7 +44,7 @@ The preprocessing code:
 - matches only station complex IDs present in both periods;
 - collapses multiple physical coordinates to one median display centroid per station complex so transfer complexes are never counted more than once.
 
-The matched-week cache is queried directly from NY Open Data. The full-year monthly profile is generated from TransitLab's typed monthly Parquet mirror of the same MTA/NY Open Data values because equivalent grouped Socrata requests repeatedly timed out. The retrieval route and transformation are explicit in `preprocessing/download_monthly_trends_parquet.py`; TransitLab is a transport mirror, not a different ridership source.
+The October cache and full-year monthly profile are generated from TransitLab's typed monthly Parquet mirror of the same MTA/NY Open Data values because equivalent grouped Socrata requests repeatedly timed out. The retrieval and transformation are explicit in `preprocessing/build_full_month_from_parquet.py` and `preprocessing/download_monthly_trends_parquet.py`; TransitLab is a transport mirror, not a different ridership source.
 
 The values estimate entries, not complete origin-destination trips. Internal transfers within a station complex are not new entries. Service changes, closures, holidays, weather, and events can affect comparisons, so the descriptive results do not establish causality.
 
@@ -52,11 +62,11 @@ For the monthly profile, the denominator is the same calendar month in 2019. A v
 
 ## Interaction and accessibility
 
-- Click a map circle or use the searchable station control to update both detail views.
+- Click a station dot, a map circle, or use the searchable station control to update all detail views.
 - Filter the geographic overview by borough without changing the Citywide recovery reference.
 - Switch the heatmap between recovery percentage and absolute 2024 entries.
 - Hover to inspect 2019 values, 2024 values, and recovery together.
-- Download the selected station's matched-week comparison as CSV.
+- Download the selected station's full-October comparison as CSV.
 - Export any chart as a high-resolution PNG from Plotly's mode bar.
 - Sequential values use Cividis; recovery uses a blue-orange diverging scale centered on `100%`.
 - Selected stations use a dark outline, and chart series also differ by marker shape or line style so color is not the only cue.
@@ -65,8 +75,9 @@ For the monthly profile, the denominator is the same calendar month in 2019. A v
 
 ```text
 app.py                                   Dash layout and linked callbacks
-components/                              Map, heatmap, and monthly trend builders
-preprocessing/download_data.py           Matched-week official API retrieval
+components/                              Distribution, map, heatmap, weekly variability, and monthly trend builders
+preprocessing/build_full_month_from_parquet.py Full-October cache builder
+preprocessing/download_data.py           Legacy matched-week official API retrieval
 preprocessing/download_monthly_trends.py Resumable week-chunked monthly retrieval
 preprocessing/download_monthly_trends_parquet.py Fast monthly Parquet retrieval
 preprocessing/canonicalize_processed.py  One-row-per-complex cache repair
@@ -101,12 +112,11 @@ Open `http://127.0.0.1:8050/`. No token or internet connection is needed after p
 
 ## Rebuild the data
 
-Rebuild and validate the matched-week cache:
+Rebuild and validate the full-October cache from the locally cached official-data mirror:
 
 ```bash
-python -m preprocessing.download_data --month 10
-python -m preprocessing.canonicalize_processed
-python preprocessing/aggregate_data.py
+python -m preprocessing.build_full_month_from_parquet --month 10
+python -m preprocessing.aggregate_data --data-dir data/processed
 ```
 
 Build the full-year monthly profile from the documented Parquet mirror. Monthly files are cached under the ignored `data/raw/` directory, so interrupted runs resume without repeating completed downloads.
@@ -131,13 +141,14 @@ The numerical findings used in the report should be copied from `results/finding
 
 ## Verified build
 
-Verified on December 4, 2026 using Python 3.14.5 on macOS:
+Reverified on December 11, 2026 using Python 3.14.5 on macOS:
 
-- `16 passed, 3 warnings in 0.63s`; the warnings come from Dash calling a Python 3.14 API scheduled for future deprecation.
+- `24 passed, 3 warnings`; the warnings come from Dash calling a Python 3.14 API scheduled for future deprecation.
 - Flask test client returned HTTP `200` for the application root.
-- All 423 matched station selections constructed a map, heatmap, and two-series monthly profile with zero failures.
-- The processed cache is `3.03 MB` and covers 423 station complexes.
-- Across 100 runs per scenario, median callback construction was `50.54 ms` citywide, `47.57 ms` with a Queens filter, and `50.25 ms` for absolute 2024 entries. All p95 values were below `53 ms`; the highest observed maximum was `92.74 ms`.
+- The full-October cache covers 424 matched station complexes and 31 observed dates in each year.
+- The sensitivity cache covers four complete matched seven-day windows; borough recovery varies by 5.0–6.8 percentage points within October.
+- Automated regressions confirm that station changes update the heatmap and trend, and that the heatmap metric toggle changes both values and legend.
+- The station-distribution view reports borough station counts, medians, and interquartile ranges; it excludes one station complex with fewer than 100 average daily baseline entries to prevent an unstable percentage.
 - Report evidence tables and all three backup figures were regenerated after the station-complex deduplication fix.
 - `EVALUATION_AND_PERFORMANCE.md` records the five-task usability inspection, limitations, and an external feedback form; it does not claim unobserved participant feedback.
 
@@ -145,7 +156,7 @@ The browser click path still requires one manual check on the final presentation
 
 ## Known limitations
 
-- Fine-grained station/weekday/hour findings use one matched week rather than the complete years.
+- Fine-grained station/weekday/hour findings use one complete October rather than the complete years.
 - The map is an offline-safe longitude/latitude station plot rather than a street-level basemap.
 - Station complexes are matched by MTA ID; a production study should audit historical complex reconfigurations in more detail.
 - Event and service-change annotations are not yet joined to the ridership data.

@@ -1,9 +1,10 @@
-# Verified matched-week findings
+# Verified full-October findings
 
-Scope: October 7-13, 2019 versus October 7-13, 2024. These descriptive results do not represent either full year and do not establish causality.
+Scope: all 31 days of October 2019 versus all 31 days of October 2024. These descriptive results do not represent either full year and do not establish causality.
 
-1. Queens had the highest borough recovery at **77.5%**; the Bronx had the lowest at **63.7%**.
-2. Weekend recovery was **81.5%**, compared with **74.0%** on weekdays.
-3. AM peak recovery was **69.4%**, compared with **75.3%** during the PM peak.
+1. Queens had the highest borough recovery at **77.8%**; the Bronx had the lowest at **62.0%**.
+2. Weekend recovery was **86.2%**, compared with **71.7%** on weekdays.
+3. AM peak recovery was **66.9%**, compared with **73.9%** during the PM peak.
+4. Across four complete matched weeks, Queens ranged from **74.3%–79.3%** and remained above the Bronx, which ranged from **58.9%–63.9%**. Borough week-to-week ranges were **5.0–6.8 percentage points**.
 
-All values are generated from the processed official MTA aggregates. Station-complex period tables contain one row per complex, preventing multi-coordinate transfer complexes from being counted more than once.
+The weekly sensitivity view uses October 1–7, 8–14, 15–21, and 22–28. Each paired window contains the same weekdays in 2019 and 2024. All values are generated from the processed official MTA aggregates. Station-complex period tables contain one row per complex, preventing multi-coordinate transfer complexes from being counted more than once.

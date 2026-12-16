@@ -5,23 +5,26 @@ import numpy as np
 import pandas as pd
 from dash import Dash, Input, Output, State, callback, ctx, dcc, html, no_update
 
+from components.distribution_view import build_distribution, distribution_statistics
 from components.heatmap_view import build_heatmap
 from components.map_view import build_map
 from components.trend_view import build_trend
+from components.variability_view import build_weekly_variability
 from preprocessing.calculate_recovery import add_weekday_name, normalized_average, recovery_rate
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data" / "processed"
 
 
-def load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    hourly_parts, period_parts, trend_parts = [], [], []
+def load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    hourly_parts, period_parts, trend_parts, weekly_parts = [], [], [], []
     for year in (2019, 2024):
         hourly = pd.read_csv(DATA / f"hourly_{year}.csv", dtype={"station_complex_id": str})
         period = pd.read_csv(DATA / f"monthly_{year}.csv", dtype={"station_complex_id": str})
         trend_path = DATA / f"monthly_trend_{year}.csv"
         trend = pd.read_csv(trend_path, dtype={"station_complex_id": str}) if trend_path.exists() else period.copy()
-        for frame in (hourly, period, trend):
+        weekly = pd.read_csv(DATA / f"weekly_{year}.csv", dtype={"station_complex_id": str})
+        for frame in (hourly, period, trend, weekly):
             frame["year"] = year
             for col in ("entries", "observed_dates", "latitude", "longitude"):
                 if col in frame:
@@ -29,18 +32,21 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         hourly_parts.append(hourly)
         period_parts.append(period)
         trend_parts.append(trend)
+        weekly_parts.append(weekly)
     return (
         pd.concat(hourly_parts, ignore_index=True),
         pd.concat(period_parts, ignore_index=True),
         pd.concat(trend_parts, ignore_index=True),
+        pd.concat(weekly_parts, ignore_index=True),
     )
 
 
-HOURLY, MONTHLY, MONTHLY_TREND = load_data()
+HOURLY, MONTHLY, MONTHLY_TREND, WEEKLY = load_data()
 COMMON_IDS = set(MONTHLY.loc[MONTHLY.year.eq(2019), "station_complex_id"]) & set(MONTHLY.loc[MONTHLY.year.eq(2024), "station_complex_id"])
 HOURLY = HOURLY[HOURLY.station_complex_id.isin(COMMON_IDS)].copy()
 MONTHLY = MONTHLY[MONTHLY.station_complex_id.isin(COMMON_IDS)].copy()
 MONTHLY_TREND = MONTHLY_TREND[MONTHLY_TREND.station_complex_id.isin(COMMON_IDS)].copy()
+WEEKLY = WEEKLY[WEEKLY.station_complex_id.isin(COMMON_IDS)].copy()
 DEFAULT_STATION = "611" if "611" in COMMON_IDS else sorted(COMMON_IDS)[0]
 BOROUGHS = sorted(MONTHLY.borough.dropna().unique())
 PERIOD = "10"
@@ -94,6 +100,30 @@ MONTHLY_COMPARE = monthly_comparison()
 STATIONS = MONTHLY.sort_values("year").drop_duplicates("station_complex_id", keep="last")[[
     "station_complex_id", "station_complex", "borough", "latitude", "longitude"
 ]]
+
+
+def weekly_comparison() -> pd.DataFrame:
+    """Aggregate four complete matched weeks by borough and compare years."""
+    frame = WEEKLY.merge(
+        STATIONS[["station_complex_id", "borough"]],
+        on="station_complex_id", how="left", validate="many_to_one",
+    )
+    grouped = frame.groupby(["borough", "year", "week"], as_index=False).agg(
+        entries=("entries", "sum"), observed_dates=("observed_dates", "max")
+    )
+    grouped["avg_daily"] = normalized_average(grouped.entries, grouped.observed_dates)
+    wide = grouped.pivot(
+        index=["borough", "week"], columns="year", values="avg_daily"
+    ).reset_index()
+    wide.columns.name = None
+    wide = wide.rename(columns={2019: "avg_daily_2019", 2024: "avg_daily_2024"})
+    wide["recovery_rate"] = recovery_rate(
+        wide.avg_daily_2024, wide.avg_daily_2019
+    )
+    return wide
+
+
+WEEKLY_COMPARE = weekly_comparison()
 STATION_OPTIONS = [
     {
         "label": f"{row.station_complex} — {row.borough}",
@@ -146,11 +176,22 @@ def summary_findings() -> dict[str, float | str]:
         index="day_type", columns="year", values="average"
     )
     day_type["recovery_rate"] = recovery_rate(day_type[2024], day_type[2019])
+    station_distribution = distribution_statistics(map_comparison(PERIOD)).set_index("borough")
+    highest = str(borough.recovery_rate.idxmax())
+    lowest = str(borough.recovery_rate.idxmin())
     return {
-        "highest_borough": str(borough.recovery_rate.idxmax()),
+        "highest_borough": highest,
         "highest_borough_rate": float(borough.recovery_rate.max()),
-        "lowest_borough": str(borough.recovery_rate.idxmin()),
+        "highest_borough_n": int(station_distribution.loc[highest, "station_count"]),
+        "highest_borough_median": float(station_distribution.loc[highest, "median"]),
+        "highest_borough_q1": float(station_distribution.loc[highest, "q1"]),
+        "highest_borough_q3": float(station_distribution.loc[highest, "q3"]),
+        "lowest_borough": lowest,
         "lowest_borough_rate": float(borough.recovery_rate.min()),
+        "lowest_borough_n": int(station_distribution.loc[lowest, "station_count"]),
+        "lowest_borough_median": float(station_distribution.loc[lowest, "median"]),
+        "lowest_borough_q1": float(station_distribution.loc[lowest, "q1"]),
+        "lowest_borough_q3": float(station_distribution.loc[lowest, "q3"]),
         "weekend_rate": float(day_type.loc["Weekend", "recovery_rate"]),
         "weekday_rate": float(day_type.loc["Weekday", "recovery_rate"]),
     }
@@ -165,7 +206,7 @@ app.layout = html.Div([
     html.Header([
         html.P("NYC SUBWAY RIDERSHIP RECOVERY", className="eyebrow"),
         html.H1("Rewriting the Rush Hour"),
-        html.P("A linked spatial and temporal comparison of matched October weeks in 2019 and 2024.", className="dek"),
+        html.P("A linked spatial and temporal comparison of the full month of October in 2019 and 2024.", className="dek"),
     ]),
     html.Div([
         html.Label(["Borough", dcc.Dropdown([{"label": "All boroughs", "value": "all"}] + [{"label": b, "value": b} for b in BOROUGHS], "all", id="borough")]),
@@ -179,51 +220,80 @@ app.layout = html.Div([
     html.Div([html.Div([html.Span("Selected station"), html.Strong(id="station-kpi")]), html.Div([html.Span("Station recovery"), html.Strong(id="recovery-kpi")]), html.Div([html.Span("Citywide recovery"), html.Strong(id="city-kpi")])], className="kpis"),
     html.Main([
         html.Section([
+            html.Div([html.H3("Station recovery distribution by borough"), html.Span("Median, IQR, and station count")], className="view-header"),
+            dcc.Loading(dcc.Graph(id="distribution", config=HEATMAP_CONFIG, className="view-graph"), type="circle", className="view-loading"),
+        ], className="distribution-panel view-panel"),
+        html.Section([
             html.Div([html.H3("Station-complex recovery overview"), html.Span("Spatial overview")], className="view-header"),
             dcc.Loading(dcc.Graph(id="map", config=GRAPH_CONFIG, className="view-graph"), type="circle", className="view-loading"),
         ], className="map-panel view-panel"),
         html.Section([
             html.Div([html.H3("Weekday × hour recovery"), html.Span("Selected station detail")], className="view-header"),
             dcc.Loading(dcc.Graph(id="heatmap", config=HEATMAP_CONFIG, className="view-graph"), type="circle", className="view-loading"),
-        ], className="detail-panel heatmap-panel view-panel"),
+        ], className="heatmap-panel view-panel"),
         html.Section([
             html.Div([html.H3("Monthly recovery: station vs. borough"), html.Span("Same-month 2019 baseline")], className="view-header"),
             dcc.Loading(dcc.Graph(id="trend", config=GRAPH_CONFIG, className="view-graph"), type="circle", className="view-loading"),
-        ], className="detail-panel trend-panel view-panel"),
+        ], className="trend-panel view-panel"),
     ], className="grid"),
     html.Section([
         html.Div([
-            html.P("VERIFIED MATCHED-WEEK FINDINGS", className="section-eyebrow"),
+            html.H3("Week-to-week recovery variability by borough"),
+            html.Span("Four matched complete seven-day windows"),
+        ], className="view-header"),
+        dcc.Graph(
+            id="weekly-variability",
+            figure=build_weekly_variability(WEEKLY_COMPARE),
+            config=HEATMAP_CONFIG,
+            className="view-graph",
+        ),
+    ], className="variability-panel view-panel"),
+    html.Section([
+        html.Div([
+            html.P("VERIFIED FULL-OCTOBER FINDINGS", className="section-eyebrow"),
             html.H2("Recovery was uneven across both place and time"),
         ]),
         html.Div([
-            html.Article([html.Strong(f"{SUMMARY['highest_borough_rate']:.1f}%"), html.Span(f"{SUMMARY['highest_borough']} recovery — highest borough")]),
-            html.Article([html.Strong(f"{SUMMARY['lowest_borough_rate']:.1f}%"), html.Span(f"{SUMMARY['lowest_borough']} recovery — lowest borough")]),
+            html.Article([html.Strong(f"{SUMMARY['highest_borough_rate']:.1f}%"), html.Span(f"{SUMMARY['highest_borough']} aggregate recovery; n={SUMMARY['highest_borough_n']}, station median {SUMMARY['highest_borough_median']:.1f}% (IQR {SUMMARY['highest_borough_q1']:.1f}–{SUMMARY['highest_borough_q3']:.1f}%)")]),
+            html.Article([html.Strong(f"{SUMMARY['lowest_borough_rate']:.1f}%"), html.Span(f"{SUMMARY['lowest_borough']} aggregate recovery; n={SUMMARY['lowest_borough_n']}, station median {SUMMARY['lowest_borough_median']:.1f}% (IQR {SUMMARY['lowest_borough_q1']:.1f}–{SUMMARY['lowest_borough_q3']:.1f}%)")]),
             html.Article([html.Strong(f"{SUMMARY['weekend_rate']:.1f}% vs {SUMMARY['weekday_rate']:.1f}%"), html.Span("Weekend vs weekday recovery")]),
         ], className="finding-grid"),
-        html.P("These descriptive results apply only to October 7–13 in each year; they do not establish causality or represent the full year.", className="finding-note"),
+        html.P("These descriptive results use all 31 days of October in each year. Four matched complete weeks quantify within-month variability; the results do not establish causality or represent the full year.", className="finding-note"),
     ], className="findings"),
     html.Details([
         html.Summary("Method, scope, and limitations"),
-        html.P("Each hourly cell compares the same station complex, weekday, and hour. Recovery equals 2024 average entries divided by the matching 2019 average, multiplied by 100."),
-        html.P("The source measures estimated entries rather than complete trips. Internal station-complex transfers are not new entries. Service changes, closures, weather, holidays, and events can affect a one-week comparison."),
+        html.P("Each hourly cell compares the same station complex, weekday, and hour across full October 2019 and October 2024. Recovery equals 2024 average entries divided by the matching 2019 average, multiplied by 100; 100% is the full-recovery reference."),
+        html.P("The source measures estimated entries rather than complete trips. Internal station-complex transfers are not new entries. Service changes, closures, weather, holidays, and events can still affect a monthly comparison."),
         html.P("Station-complex metadata are collapsed to one row per complex; median latitude and longitude provide a display centroid without duplicating ridership totals."),
+        html.P("The borough distribution excludes station complexes with fewer than 100 average daily entries in the 2019 baseline, preventing unstable percentages from very small denominators. Borough headline values are aggregate ridership recovery, while the distribution reports station-level medians and interquartile ranges."),
+        html.P("Week-to-week sensitivity uses four non-overlapping, complete seven-day windows: October 1–7, 8–14, 15–21, and 22–28. The paired 2019 and 2024 windows have identical weekday composition. October 29–31 remain in the full-month headline results but are omitted from the weekly sensitivity view so every weekly point covers seven days."),
     ], className="method-note"),
-    html.Footer("Period: October 7–13 (Monday–Sunday) in 2019 and 2024. Metric: average entries per observed date; recovery = 2024 / matching 2019 × 100. Source: MTA via NY Open Data. Transfers are already included in ridership. Missing baselines remain missing."),
+    html.Footer("Period: October 1–31 in 2019 and 2024, plus four matched complete weeks for variability. Metric: average entries per observed date; recovery = 2024 / matching 2019 × 100. Source: MTA via NY Open Data. Transfers are already included in ridership. Missing baselines remain missing."),
 ], className="page")
 
 
-@callback(Output("station", "value"), Input("map", "clickData"), Input("reset", "n_clicks"), prevent_initial_call=True)
-def choose_station(click_data, _reset):
+@callback(
+    Output("station", "value"),
+    Input("map", "clickData"),
+    Input("distribution", "clickData"),
+    Input("reset", "n_clicks"),
+    prevent_initial_call=True,
+)
+def choose_station(map_click_data, distribution_click_data, _reset):
     if ctx.triggered_id == "reset":
         return DEFAULT_STATION
+    click_data = map_click_data if ctx.triggered_id == "map" else distribution_click_data
     if click_data and click_data.get("points"):
-        return str(click_data["points"][0]["customdata"][0])
+        customdata = click_data["points"][0].get("customdata")
+        if customdata:
+            candidate = str(customdata[0])
+            if candidate in COMMON_IDS:
+                return candidate
     return no_update
 
 
 @callback(
-    Output("map", "figure"), Output("heatmap", "figure"), Output("trend", "figure"),
+    Output("distribution", "figure"), Output("map", "figure"), Output("heatmap", "figure"), Output("trend", "figure"),
     Output("station-kpi", "children"), Output("recovery-kpi", "children"), Output("city-kpi", "children"), Output("status", "children"),
     Input("borough", "value"), Input("heat-mode", "value"), Input("station", "value"),
 )
@@ -235,7 +305,7 @@ def update_views(borough, heat_mode, selected_id, period=PERIOD):
         map_data = map_data[map_data.borough.eq(borough)]
     if map_data.empty:
         empty = build_map(map_data, None)
-        return empty, empty, empty, "No station", "—", "—", "No data for this filter."
+        return empty, empty, empty, empty, "No station", "—", "—", "No data for this filter."
     if selected_id not in COMMON_IDS:
         selected_id = DEFAULT_STATION
     visible_ids = set(map_data.station_complex_id)
@@ -253,11 +323,12 @@ def update_views(borough, heat_mode, selected_id, period=PERIOD):
     trend = build_trend(station_trend, ref, meta.station_complex, f"{meta.borough} total")
     selected_row = all_map_data.set_index("station_complex_id").loc[selected_id]
     if selected_id in visible_ids:
-        status = f"Showing {len(map_data):,} matched station complexes. Click a circle or use station search to update both detail views."
+        status = f"Showing {len(map_data):,} matched station complexes. Click a station dot, a map circle, or use station search to update all linked views."
     else:
-        status = f"Showing {len(map_data):,} matched station complexes. The selected station is outside this borough filter; its detail views remain visible."
+        status = f"Showing {len(map_data):,} matched station complexes. The selected station is outside this borough filter; its linked detail views remain visible."
     fixed_size_max = all_map_data["avg_daily_2024"].max()
-    return build_map(map_data, selected_id, fixed_size_max), heat, trend, meta.station_complex, f"{selected_row.recovery_rate:.1f}%", f"{city_recovery:.1f}%", status
+    distribution = build_distribution(all_map_data, selected_id)
+    return distribution, build_map(map_data, selected_id, fixed_size_max), heat, trend, meta.station_complex, f"{selected_row.recovery_rate:.1f}%", f"{city_recovery:.1f}%", status
 
 
 @callback(
@@ -279,7 +350,7 @@ def download_station_data(_clicks, selected_id):
         "avg_hourly_2019", "avg_hourly_2024", "recovery_rate",
     ]
     safe_name = "".join(character if character.isalnum() else "-" for character in meta.station_complex).strip("-").lower()
-    return dcc.send_data_frame(export[columns].to_csv, f"{safe_name}-matched-week.csv", index=False)
+    return dcc.send_data_frame(export[columns].to_csv, f"{safe_name}-october-comparison.csv", index=False)
 
 
 if __name__ == "__main__":

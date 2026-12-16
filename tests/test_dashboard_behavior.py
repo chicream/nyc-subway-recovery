@@ -1,19 +1,23 @@
 import numpy as np
 import pandas as pd
 
-from app import DEFAULT_STATION, citywide_recovery, map_comparison, update_views
+from app import (
+    DEFAULT_STATION, HOURLY, STATIONS, WEEKLY, WEEKLY_COMPARE,
+    citywide_recovery, map_comparison, update_views,
+)
 from components.map_view import build_map
 from components.trend_view import build_trend
+from components.variability_view import build_weekly_variability
 
 
 def test_citywide_recovery_is_invariant_to_borough_filter():
     all_map_data = map_comparison("10")
     expected = citywide_recovery(all_map_data)
     all_result = update_views("all", "recovery", DEFAULT_STATION)
-    assert all_result[5] == f"{expected:.1f}%"
+    assert all_result[6] == f"{expected:.1f}%"
     for borough in all_map_data["borough"].unique():
         filtered_result = update_views(borough, "recovery", DEFAULT_STATION)
-        assert filtered_result[5] == all_result[5]
+        assert filtered_result[6] == all_result[6]
 
 
 def comparison_figure():
@@ -64,10 +68,84 @@ def test_map_marker_scale_stays_fixed_when_filtering():
     assert full_size == filtered_size
 
 
+def test_map_uses_small_base_points_and_separate_selected_ring():
+    data = map_comparison("10")
+    figure = build_map(data, DEFAULT_STATION, data.avg_daily_2024.max())
+    assert np.max(np.asarray(figure.data[0].marker.size, dtype=float)) <= 5
+    assert figure.data[0].marker.opacity < 0.7
+    assert len(figure.data) == 2
+    assert figure.data[1].marker.size == 15
+    assert figure.data[1].marker.line.width == 3
+
+
 def test_heatmap_view_is_locked_to_full_week_and_24_hours():
-    heatmap = update_views("all", "recovery", DEFAULT_STATION)[1]
+    heatmap = update_views("all", "recovery", DEFAULT_STATION)[2]
     assert heatmap.layout.dragmode is False
     assert heatmap.layout.xaxis.fixedrange is True
     assert list(heatmap.layout.xaxis.range) == [-0.5, 23.5]
     assert heatmap.layout.yaxis.fixedrange is True
     assert heatmap.layout.yaxis.autorange == "reversed"
+
+
+def test_full_october_cache_contains_multiple_observations_per_weekday():
+    assert HOURLY.observed_dates.max() >= 4
+    assert HOURLY.observed_dates.sum() > len(HOURLY)
+
+
+def test_weekly_cache_contains_four_matched_complete_windows():
+    assert set(WEEKLY.week.astype(int)) == {1, 2, 3, 4}
+    assert set(WEEKLY.year.astype(int)) == {2019, 2024}
+    assert WEEKLY.observed_dates.max() == 7
+    assert len(WEEKLY_COMPARE) == 16
+
+
+def test_weekly_variability_view_shows_four_borough_series_and_baseline():
+    figure = build_weekly_variability(WEEKLY_COMPARE)
+    assert len(figure.data) == 4
+    assert all(len(trace.x) == 4 for trace in figure.data)
+    assert all(np.ptp(np.asarray(trace.y, dtype=float)) > 0 for trace in figure.data)
+    assert any(shape.y0 == 100 and shape.y1 == 100 for shape in figure.layout.shapes)
+
+
+def test_station_selection_changes_all_detail_views():
+    alternate_id = STATIONS.loc[
+        STATIONS.station_complex_id.ne(DEFAULT_STATION), "station_complex_id"
+    ].iloc[0]
+    default = update_views("all", "recovery", DEFAULT_STATION)
+    alternate = update_views("all", "recovery", alternate_id)
+    assert default[4] != alternate[4]
+    assert not np.array_equal(default[2].data[0].z, alternate[2].data[0].z)
+    assert not np.array_equal(default[3].data[0].y, alternate[3].data[0].y)
+
+
+def test_heatmap_metric_switch_changes_values_and_legend():
+    recovery = update_views("all", "recovery", DEFAULT_STATION)[2]
+    absolute = update_views("all", "absolute", DEFAULT_STATION)[2]
+    assert not np.array_equal(recovery.data[0].z, absolute.data[0].z)
+    assert "Recovery" in recovery.data[0].colorbar.title.text
+    assert "Avg hourly entries" in absolute.data[0].colorbar.title.text
+    assert "100 baseline" in list(recovery.data[0].colorbar.ticktext)
+
+
+def test_distribution_reports_counts_and_spread():
+    distribution = update_views("all", "recovery", DEFAULT_STATION)[0]
+    station_trace, summary_trace = distribution.data
+    assert len(station_trace.x) >= 400
+    assert len(summary_trace.x) == 4
+    assert all("n=" in str(label) for label in station_trace.y)
+    assert all(value >= 0 for value in summary_trace.error_x.array)
+    assert all(value >= 0 for value in summary_trace.error_x.arrayminus)
+
+
+def test_map_initial_view_fits_station_extent_with_small_padding():
+    map_figure = update_views("all", "recovery", DEFAULT_STATION)[1]
+    station_trace = map_figure.data[0]
+    longitude_range = map_figure.layout.geo.lonaxis.range
+    latitude_range = map_figure.layout.geo.lataxis.range
+
+    assert longitude_range[0] < min(station_trace.lon)
+    assert longitude_range[1] > max(station_trace.lon)
+    assert latitude_range[0] < min(station_trace.lat)
+    assert latitude_range[1] > max(station_trace.lat)
+    assert longitude_range[1] - longitude_range[0] < .35
+    assert latitude_range[1] - latitude_range[0] < .38

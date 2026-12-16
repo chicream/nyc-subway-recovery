@@ -1,7 +1,8 @@
-"""Download a compact matched-month aggregate from official NY Open Data.
+"""Download the legacy matched-week aggregate from official NY Open Data.
 
 Default demo period: October 7–13, 2019 versus October 7–13, 2024 (both Monday
-through Sunday). Socrata sums ridership
+through Sunday). For the current full-month dashboard cache, use
+``preprocessing.build_full_month_from_parquet``. Socrata sums ridership
 across fare/payment rows. Transfers are not added because they are included in
 ridership already.
 """

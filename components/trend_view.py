@@ -38,23 +38,31 @@ def build_trend(station: pd.DataFrame, reference: pd.DataFrame, station_name: st
     fig.add_trace(go.Scatter(
         x=months, y=combined.recovery_rate_reference,
         customdata=reference_custom,
-        name=reference_name,
+        name="Borough total",
         mode="lines+markers",
         line=dict(color="#168aad", width=3, dash="dash"), marker=dict(size=8, symbol="square"),
         hovertemplate=(
             "%{x}<br>Recovery: %{y:.1f}%<br>"
             "2019 avg daily entries: %{customdata[0]:,.0f}<br>"
-            "2024 avg daily entries: %{customdata[1]:,.0f}<extra>Borough total</extra>"
+            f"2024 avg daily entries: %{{customdata[1]:,.0f}}<extra>{reference_name}</extra>"
         ),
     ))
-    fig.add_hline(y=100, line_dash="dot", line_color="#374151", line_width=2, annotation_text="2019 same-month baseline", annotation_position="top left")
-    fig.update_yaxes(title="Recovery (% of 2019 same-month average)", rangemode="tozero")
-    fig.update_xaxes(title="Month", categoryorder="array", categoryarray=list(calendar.month_abbr)[1:])
+    fig.add_hline(y=100, line_dash="dot", line_color="#374151", line_width=2, annotation_text="100% = 2019 same-month baseline", annotation_position="bottom right")
+    fig.update_yaxes(
+        title="Recovery (%)", rangemode="tozero", automargin=True,
+        tickfont=dict(size=10), title_standoff=10,
+    )
+    fig.update_xaxes(
+        title="Month",
+        categoryorder="array",
+        categoryarray=list(calendar.month_abbr)[1:],
+        automargin=True, tickfont=dict(size=10), title_standoff=12,
+    )
     fig.update_layout(
         title=None,
-        margin=dict(l=82, r=24, t=38, b=52), paper_bgcolor="white", plot_bgcolor="white",
+        margin=dict(l=72, r=30, t=62, b=76), paper_bgcolor="white", plot_bgcolor="white",
         legend=dict(
-            orientation="h", x=.5, xanchor="center", y=.16, yanchor="middle",
+            orientation="h", x=1, xanchor="right", y=1.18, yanchor="top",
             font=dict(size=10), itemsizing="constant",
             bgcolor="rgba(255,255,255,.88)", bordercolor="#d7dee6", borderwidth=1,
         ),

@@ -48,12 +48,12 @@ Open these files first:
 3. nyc-subway-recovery/README.md (setup, data scope, and usage)
 4. nyc-subway-recovery/EVALUATION_AND_PERFORMANCE.md (optional evaluation evidence)
 
-The detailed station and weekday-hour findings compare the matched weeks
-October 7-13, 2019 and October 7-13, 2024. They are not full-year findings.
+The detailed station and weekday-hour findings compare all 31 days of
+October 2019 and October 2024. They are not full-year findings.
 The monthly profile compares each 2024 month with the same month in 2019.
 
-Verified December 4, 2026:
-- pytest: 16 passed, 3 dependency deprecation warnings
+Verified December 9, 2026:
+- pytest: 20 passed, 3 dependency deprecation warnings
 - Dash root page: HTTP 200 at http://127.0.0.1:8050/
 
 The optional demo video was uploaded separately by the student and is not

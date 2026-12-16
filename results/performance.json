@@ -3,26 +3,26 @@
     "python": "3.14.5",
     "platform": "macOS-26.6-arm64-arm-64bit-Mach-O"
   },
-  "station_complexes": 423,
+  "station_complexes": 424,
   "processed_cache_mb": 3.03,
   "scenarios": {
     "citywide_recovery": {
-      "iterations": 5,
-      "median_ms": 54.88,
-      "p95_ms": 78.5,
-      "max_ms": 83.68
+      "iterations": 100,
+      "median_ms": 63.72,
+      "p95_ms": 70.79,
+      "max_ms": 91.05
     },
     "queens_recovery": {
-      "iterations": 5,
-      "median_ms": 49.14,
-      "p95_ms": 49.87,
-      "max_ms": 49.93
+      "iterations": 100,
+      "median_ms": 60.92,
+      "p95_ms": 61.57,
+      "max_ms": 79.47
     },
     "citywide_2024_entries": {
-      "iterations": 5,
-      "median_ms": 52.93,
-      "p95_ms": 69.9,
-      "max_ms": 73.9
+      "iterations": 100,
+      "median_ms": 63.66,
+      "p95_ms": 64.35,
+      "max_ms": 82.66
     }
   }
 }

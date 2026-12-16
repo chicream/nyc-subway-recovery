@@ -20,7 +20,7 @@ def build_heatmap(frame: pd.DataFrame, station_name: str, mode: str) -> go.Figur
     customdata = np.dstack([baseline.to_numpy(), current.to_numpy(), recovery.to_numpy()])
     if mode == "recovery":
         colorscale = [[0, "#2166ac"], [.5, "#f7f7f7"], [1, "#b35806"]]
-        colorbar = "Recovery rate (%)"
+        colorbar = "Recovery (%)"
         kwargs = dict(zmin=40, zmid=100, zmax=160)
         template = (
             "%{y}, %{x}:00<br>Recovery: %{z:.1f}%<br>"
@@ -42,14 +42,23 @@ def build_heatmap(frame: pd.DataFrame, station_name: str, mode: str) -> go.Figur
         colorbar=dict(
             title=dict(text=colorbar, side="top", font=dict(size=11)),
             tickformat=".0f", thickness=13, len=.82, tickfont=dict(size=10),
+            tickvals=[40, 70, 100, 130, 160] if mode == "recovery" else None,
+            ticktext=["≤40", "70", "100 baseline", "130", "≥160"] if mode == "recovery" else None,
         ),
         hovertemplate=template, hoverongaps=False, **kwargs,
     ))
-    fig.update_yaxes(autorange="reversed", fixedrange=True)
-    fig.update_xaxes(dtick=2, title="Hour of day", range=[-.5, 23.5], fixedrange=True)
+    fig.update_yaxes(
+        autorange="reversed", fixedrange=True, automargin=True,
+        tickfont=dict(size=10),
+    )
+    fig.update_xaxes(
+        dtick=2, title="Hour of day", range=[-.5, 23.5],
+        fixedrange=True, automargin=True, tickfont=dict(size=10),
+        title_standoff=12,
+    )
     fig.update_layout(
         title=None,
-        margin=dict(l=76, r=26, t=20, b=50),
+        margin=dict(l=82, r=76, t=24, b=72),
         paper_bgcolor="white", plot_bgcolor="white",
         font=dict(size=11),
         dragmode=False,

@@ -22,7 +22,7 @@ def _measure(iterations: int, borough: str, metric: str) -> dict[str, float | in
         started = time.perf_counter()
         result = update_views(borough, metric, station_id)
         elapsed_ms = (time.perf_counter() - started) * 1000
-        assert len(result) == 7
+        assert len(result) == 8
         samples.append(elapsed_ms)
     return {
         "iterations": iterations,

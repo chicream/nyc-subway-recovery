@@ -29,8 +29,8 @@ NEW_SLIDES = {
         "DATA  •  SCOPE",
         "Official MTA hourly entries,",
         "matched for a fair comparison",
-        "The detailed map and heatmap compare Monday through Sunday, October 7–13, 2019 and 2024. The monthly profile compares each 2024 month with the same month in 2019.",
-        "423 matched station complexes  |  Entries, not complete trips",
+        "The distribution, map, and heatmap compare all 31 days of October 2019 and 2024. The monthly profile compares each 2024 month with the same month in 2019.",
+        "424 matched station complexes  |  Entries, not complete trips",
     ),
     6: (
         "METHOD  •  PREPROCESSING",
@@ -42,8 +42,8 @@ NEW_SLIDES = {
     7: (
         "SYSTEM  •  INTERACTION",
         "One station selection links",
-        "three analytical views",
-        "Dash callbacks connect the station map, weekday-hour heatmap, and monthly station-versus-borough profile. Borough filtering leaves the Citywide KPI unchanged. Search, reset, hover, metric toggle, and CSV download support exploration.",
+        "four analytical views",
+        "Dash callbacks connect the borough distribution, station map, weekday-hour heatmap, and monthly station-versus-borough profile. Borough filtering leaves the Citywide KPI unchanged. Search, reset, hover, metric toggle, and CSV download support exploration.",
         "Python  |  Dash  |  Plotly  |  Pandas  |  DuckDB",
     ),
     8: (
@@ -51,14 +51,14 @@ NEW_SLIDES = {
         "Overview first, then inspect",
         "one station’s daily rhythm",
         "Start with all station complexes. Select Times Square or another station. Compare weekday-hour recovery, switch to 2024 entries, inspect the monthly borough reference, and return to the baseline view.",
-        "Map selection updates both detail views",
+        "Distribution or map selection updates all detail views",
     ),
     9: (
         "LIMITATIONS  •  CONTRIBUTION",
-        "Matched-week evidence shows",
+        "Full-October evidence shows",
         "where deeper analysis is needed",
-        "The findings describe one October week and do not establish causality. Service changes, events, weather, and station reconfigurations remain possible explanations. Next steps include a full-year station-hour comparison and event annotations.",
-        "Contribution: a linked spatial and temporal view of recovery",
+        "The findings describe one complete October and do not establish causality. Service changes, events, weather, and station reconfigurations remain possible explanations. Next steps include a full-year station-hour comparison and event annotations.",
+        "Contribution: linked distribution, spatial, and temporal views",
     ),
 }
 
