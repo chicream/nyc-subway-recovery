@@ -5,6 +5,11 @@ import pandas as pd
 import plotly.graph_objects as go
 
 COLORSCALE = [[0, "#2166ac"], [0.5, "#f7f7f7"], [1, "#b35806"]]
+POINT_SIZES = {
+    "small": (5, 14),
+    "medium": (7, 17),
+    "large": (9, 20),
+}
 
 
 def _padded_range(values: pd.Series, minimum_padding: float) -> list[float]:
@@ -20,12 +25,14 @@ def build_map(
     frame: pd.DataFrame,
     selected_id: str | None,
     size_reference: float | None = None,
+    point_size: str = "medium",
 ) -> go.Figure:
     fig = go.Figure()
     if frame.empty:
         fig.add_annotation(text="No station data for this filter", x=.5, y=.5, showarrow=False)
         return fig
     selected = frame["station_complex_id"].eq(str(selected_id))
+    base_size, selected_size = POINT_SIZES.get(point_size, POINT_SIZES["medium"])
     custom = np.stack([
         frame["station_complex_id"], frame["station_complex"], frame["borough"],
         frame["avg_daily_2019"], frame["avg_daily_2024"], frame["recovery_rate"],
@@ -40,7 +47,7 @@ def build_map(
         lon=frame.longitude, lat=frame.latitude, mode="markers", customdata=custom,
         showlegend=False,
         marker=dict(
-            size=np.full(len(frame), 5.0),
+            size=np.full(len(frame), float(base_size)),
             sizemode="diameter", color=frame.recovery_rate,
             colorscale=COLORSCALE, cmin=50, cmid=100, cmax=125,
             colorbar=dict(
@@ -66,7 +73,7 @@ def build_map(
             customdata=selected_custom,
             showlegend=False,
             marker=dict(
-                size=15, sizemode="diameter",
+                size=selected_size, sizemode="diameter",
                 color=selected_frame.recovery_rate,
                 colorscale=COLORSCALE, cmin=50, cmid=100, cmax=125,
                 showscale=False, opacity=1,

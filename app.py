@@ -184,15 +184,6 @@ def station_table_rows(borough: str = "all") -> list[dict]:
         }
         for row in rows.itertuples()
     ]
-STATION_OPTIONS = [
-    {
-        "label": f"{row.station_complex} — {row.borough}",
-        "value": row.station_complex_id,
-    }
-    for row in STATIONS.sort_values(["station_complex", "borough"]).itertuples()
-]
-
-
 def map_comparison(period: str) -> pd.DataFrame:
     months = period_months(period)
     subset = MONTHLY[MONTHLY.month.astype(int).isin(months)]
@@ -206,6 +197,19 @@ def map_comparison(period: str) -> pd.DataFrame:
 
 
 STATION_STABILITY = station_stability()
+STATION_OPTIONS = [
+    {
+        "label": (
+            f"{row.station_complex} — {row.borough} · "
+            f"{row.recovery_rate:.1f}% recovery"
+        ),
+        "value": row.station_complex_id,
+        "search": f"{row.station_complex} {row.borough}",
+    }
+    for row in STATION_STABILITY.sort_values(
+        ["station_complex", "borough"]
+    ).itertuples()
+]
 
 
 def citywide_recovery(map_data: pd.DataFrame) -> float:
@@ -280,6 +284,7 @@ app.layout = html.Div([
         html.Label(["Borough", dcc.Dropdown([{"label": "All boroughs", "value": "all"}] + [{"label": b, "value": b} for b in BOROUGHS], "all", id="borough")]),
         html.Label(["Station complex", dcc.Dropdown(STATION_OPTIONS, DEFAULT_STATION, id="station", clearable=False, searchable=True)]),
         html.Label(["Heatmap metric", dcc.RadioItems([{"label": "Recovery", "value": "recovery"}, {"label": "2024 entries", "value": "absolute"}], "recovery", id="heat-mode", inline=True)]),
+        html.Label(["Map point size", dcc.RadioItems([{"label": "Small", "value": "small"}, {"label": "Medium", "value": "medium"}, {"label": "Large", "value": "large"}], "medium", id="map-point-size", inline=True)]),
         html.Button("Reset station", id="reset", n_clicks=0, className="secondary-button"),
         html.Button("Download station data", id="download-button", n_clicks=0, className="primary-button"),
         dcc.Download(id="download"),
@@ -413,16 +418,16 @@ def choose_station(map_click_data, distribution_click_data, stability_click_data
     Output("distribution", "figure"), Output("map", "figure"), Output("heatmap", "figure"), Output("trend", "figure"),
     Output("station-kpi", "children"), Output("recovery-kpi", "children"), Output("city-kpi", "children"), Output("status", "children"),
     Output("stability", "figure"), Output("priority-table", "data"),
-    Input("borough", "value"), Input("heat-mode", "value"), Input("station", "value"),
+    Input("borough", "value"), Input("heat-mode", "value"), Input("station", "value"), Input("map-point-size", "value"),
 )
-def update_views(borough, heat_mode, selected_id, period=PERIOD):
+def update_views(borough, heat_mode, selected_id, map_point_size="medium", period=PERIOD):
     all_map_data = map_comparison(period)
     city_recovery = citywide_recovery(all_map_data)
     map_data = all_map_data
     if borough != "all":
         map_data = map_data[map_data.borough.eq(borough)]
     if map_data.empty:
-        empty = build_map(map_data, None)
+        empty = build_map(map_data, None, point_size=map_point_size)
         return empty, empty, empty, empty, "No station", "—", "—", "No data for this filter.", empty, []
     if selected_id not in COMMON_IDS:
         selected_id = DEFAULT_STATION
@@ -450,7 +455,7 @@ def update_views(borough, heat_mode, selected_id, period=PERIOD):
     if borough != "all":
         stability_data = stability_data[stability_data.borough.eq(borough)]
     stability = build_stability_matrix(stability_data, selected_id)
-    return distribution, build_map(map_data, selected_id, fixed_size_max), heat, trend, meta.station_complex, f"{selected_row.recovery_rate:.1f}%", f"{city_recovery:.1f}%", status, stability, station_table_rows(borough)
+    return distribution, build_map(map_data, selected_id, fixed_size_max, map_point_size), heat, trend, meta.station_complex, f"{selected_row.recovery_rate:.1f}%", f"{city_recovery:.1f}%", status, stability, station_table_rows(borough)
 
 
 @callback(

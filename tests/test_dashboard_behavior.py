@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 
 from app import (
-    DEFAULT_STATION, HOURLY, STATIONS, STATION_STABILITY, WEEKLY,
+    DEFAULT_STATION, HOURLY, STATIONS, STATION_OPTIONS, STATION_STABILITY, WEEKLY,
     WEEKLY_COMPARE, citywide_recovery, map_comparison, station_table_rows,
     update_views,
 )
@@ -70,14 +70,33 @@ def test_map_marker_scale_stays_fixed_when_filtering():
     assert full_size == filtered_size
 
 
-def test_map_uses_small_base_points_and_separate_selected_ring():
+def test_map_point_size_presets_are_fixed_and_keep_selected_ring():
     data = map_comparison("10")
-    figure = build_map(data, DEFAULT_STATION, data.avg_daily_2024.max())
-    assert np.max(np.asarray(figure.data[0].marker.size, dtype=float)) <= 5
-    assert figure.data[0].marker.opacity < 0.7
-    assert len(figure.data) == 2
-    assert figure.data[1].marker.size == 15
-    assert figure.data[1].marker.line.width == 3
+    expected = {"small": (5, 14), "medium": (7, 17), "large": (9, 20)}
+    for preset, (base_size, selected_size) in expected.items():
+        figure = build_map(
+            data, DEFAULT_STATION, data.avg_daily_2024.max(), preset
+        )
+        sizes = np.asarray(figure.data[0].marker.size, dtype=float)
+        assert np.all(sizes == base_size)
+        assert figure.data[0].marker.opacity < 0.7
+        assert len(figure.data) == 2
+        assert figure.data[1].marker.size == selected_size
+        assert figure.data[1].marker.line.width == 3
+
+
+def test_station_search_labels_include_context_before_selection():
+    assert STATION_OPTIONS
+    assert all(" — " in option["label"] for option in STATION_OPTIONS)
+    assert all("% recovery" in option["label"] for option in STATION_OPTIONS)
+    assert all(option["search"] for option in STATION_OPTIONS)
+
+
+def test_map_point_size_control_changes_only_marker_scale():
+    small = update_views("all", "recovery", DEFAULT_STATION, "small")[1]
+    large = update_views("all", "recovery", DEFAULT_STATION, "large")[1]
+    assert list(small.data[0].lon) == list(large.data[0].lon)
+    assert np.max(small.data[0].marker.size) < np.max(large.data[0].marker.size)
 
 
 def test_heatmap_view_is_locked_to_full_week_and_24_hours():

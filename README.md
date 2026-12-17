@@ -64,7 +64,8 @@ For the monthly profile, the denominator is the same calendar month in 2019. A v
 
 ## Interaction and accessibility
 
-- Click a station dot, map circle, stability-matrix point, table row, or use the searchable station control to update all detail views.
+- Click a station dot, map circle, stability-matrix point, table row, or use the searchable station control. Search suggestions show station, borough, and recovery together before selection.
+- Switch the spatial overview among Small, Medium, and Large fixed marker sizes. Medium is the default; fixed sizes preserve recovery color without letting high-volume Manhattan complexes hide nearby stations.
 - Sort and filter exact station values by full-October recovery, four-week range, and 2019 baseline volume.
 - Filter the geographic overview by borough without changing the Citywide recovery reference.
 - Switch the heatmap between recovery percentage and absolute 2024 entries.
@@ -144,19 +145,19 @@ The numerical findings used in the report should be copied from `results/finding
 
 ## Verified build
 
-Reverified on December 16, 2026 using Python 3.14.5 on macOS:
+Reverified on December 17, 2026 using Python 3.14.5 on macOS:
 
-- `27 passed, 4 warnings`; the warnings are Dash/Python deprecation notices rather than test failures.
+- `29 passed, 4 warnings`; the warnings are Dash/Python deprecation notices rather than test failures.
 - Flask test client returned HTTP `200` for the application root.
 - The full-October cache covers 424 matched station complexes and 31 observed dates in each year.
 - The sensitivity cache covers four complete matched seven-day windows; borough recovery varies by 5.0–6.8 percentage points within October.
 - The station stability matrix and exact-value table cover 423 complexes above the minimum baseline threshold; the median four-week range is 9.4 percentage points.
-- Automated regressions confirm that station changes update the heatmap and trend, and that the heatmap metric toggle changes both values and legend.
+- Automated regressions confirm that station changes update the heatmap and trend, the heatmap metric toggle changes both values and legend, and all three fixed map-marker presets preserve the same stations.
 - The station-distribution view reports borough station counts, medians, and interquartile ranges; it excludes one station complex with fewer than 100 average daily baseline entries to prevent an unstable percentage.
 - Report evidence tables and all three backup figures were regenerated after the station-complex deduplication fix.
 - `EVALUATION_AND_PERFORMANCE.md` records the five-task usability inspection, limitations, and an external feedback form; it does not claim unobserved participant feedback.
 
-The browser click path still requires one manual check on the final presentation or submission machine.
+The static GitHub Pages and Python/Dash browser paths were manually checked at desktop and narrow widths. Search suggestions, linked station selection, all three map-marker presets, map reset, and chart overflow behaved as intended.
 
 ## Known limitations
 

@@ -1,8 +1,9 @@
 const COLORS={Bronx:"#b35806",Brooklyn:"#2166ac",Manhattan:"#5b3c88",Queens:"#168aad"};
 const CONFIG={displaylogo:false,responsive:true,modeBarButtonsToRemove:["lasso2d","select2d"]};
 const BASE={autosize:true,paper_bgcolor:"#fff",plot_bgcolor:"#fff",font:{family:"Inter, system-ui, sans-serif",color:"#253b59",size:12},margin:{l:62,r:26,t:36,b:62},hoverlabel:{bgcolor:"white"}};
-let DATA,state={borough:"all",station:null,metric:"recovery"},mapHome=null,mapCurrent=null;
+let DATA,state={borough:"all",station:null,metric:"recovery",mapSize:"medium"},mapHome=null,mapCurrent=null,suggestionIndex=-1;
 const pct=v=>v==null?"—":`${v.toFixed(1)}%`,copy=v=>JSON.parse(JSON.stringify(v));
+const MAP_SIZES={small:{base:5,selected:14},medium:{base:7,selected:17},large:{base:9,selected:20}};
 
 fetch("data.json?v=stability-1").then(r=>{if(!r.ok)throw Error("Data failed to load");return r.json()}).then(data=>{DATA=data;state.station=data.defaultStation;setup();renderSummary();renderOverview();renderExplore();installResponsiveCharts()}).catch(e=>document.querySelector("main").insertAdjacentHTML("afterbegin",`<p class="load-error">${e.message}. Please refresh the page.</p>`));
 
@@ -12,21 +13,39 @@ function installResponsiveCharts(){const observer=new ResizeObserver(entries=>en
 
 function setup(){
   const borough=document.querySelector("#borough-select");[...new Set(DATA.stations.map(d=>d.borough))].sort().forEach(n=>borough.add(new Option(n,n)));
-  borough.addEventListener("change",e=>{state.borough=e.target.value;fillStations();renderMap();renderStability();renderStationTable()});
-  document.querySelector("#station-select").addEventListener("change",e=>{state.station=e.target.value;updateMapSelection();renderDetails()});
+  borough.addEventListener("change",e=>{state.borough=e.target.value;refreshStationPicker();renderMap();renderStability();renderStationTable()});
+  const combo=document.querySelector("#station-combobox");
+  combo.addEventListener("focus",()=>{combo.select();renderStationSuggestions("")});
+  combo.addEventListener("input",()=>renderStationSuggestions(combo.value));
+  combo.addEventListener("keydown",handleStationKeys);
   document.querySelectorAll('input[name="metric"]').forEach(i=>i.addEventListener("change",e=>{state.metric=e.target.value;renderHeatmap()}));
+  document.querySelectorAll("[data-map-size]").forEach(button=>button.addEventListener("click",()=>{state.mapSize=button.dataset.mapSize;updateMapSizeButtons();renderMap()}));
   document.querySelector("#map-zoom-in").addEventListener("click",()=>zoomMap(.72));
   document.querySelector("#map-zoom-out").addEventListener("click",()=>zoomMap(1.35));
   document.querySelector("#map-reset").addEventListener("click",resetMap);
   document.querySelector("#station-search").addEventListener("input",renderStationTable);
   document.querySelector("#station-sort").addEventListener("change",renderStationTable);
-  fillStations();
+  document.addEventListener("click",event=>{if(!event.target.closest(".station-picker"))closeStationSuggestions()});
+  refreshStationPicker();updateMapSizeButtons();
 }
-function fillStations(){
-  const select=document.querySelector("#station-select"),rows=DATA.stations.filter(d=>state.borough==="all"||d.borough===state.borough).sort((a,b)=>a.name.localeCompare(b.name));
-  select.replaceChildren(...rows.map(d=>new Option(`${d.name} — ${d.borough}`,d.id)));
-  if(rows.some(d=>d.id===state.station))select.value=state.station;else{state.station=rows[0].id;select.value=state.station;renderDetails()}
+function availableStations(){return DATA.stations.filter(d=>state.borough==="all"||d.borough===state.borough).sort((a,b)=>a.name.localeCompare(b.name))}
+function refreshStationPicker(){
+  const rows=availableStations();if(!rows.some(d=>d.id===state.station)){state.station=rows[0].id;renderDetails()}
+  document.querySelector("#station-combobox").value=selected().name;closeStationSuggestions()
 }
+function renderStationSuggestions(query=""){
+  const list=document.querySelector("#station-suggestions"),input=document.querySelector("#station-combobox"),needle=query.trim().toLowerCase();
+  let rows=availableStations().filter(d=>!needle||`${d.name} ${d.borough}`.toLowerCase().includes(needle));
+  rows.sort((a,b)=>{const ap=a.name.toLowerCase().startsWith(needle)?0:1,bp=b.name.toLowerCase().startsWith(needle)?0:1;return ap-bp||a.name.localeCompare(b.name)});rows=rows.slice(0,8);suggestionIndex=-1;
+  if(!rows.length){const empty=document.createElement("p");empty.className="suggestion-empty";empty.textContent="No matching station";list.replaceChildren(empty)}else list.replaceChildren(...rows.map((d,index)=>{const button=document.createElement("button");button.type="button";button.id=`station-option-${index}`;button.setAttribute("role","option");button.setAttribute("aria-selected","false");button.dataset.station=d.id;const name=document.createElement("strong"),meta=document.createElement("span");name.textContent=d.name;meta.textContent=`${d.borough} · ${pct(d.recovery)} recovery`;button.append(name,meta);button.addEventListener("click",()=>selectStation(d.id));return button}));
+  list.hidden=false;input.setAttribute("aria-expanded","true")
+}
+function closeStationSuggestions(){const list=document.querySelector("#station-suggestions"),input=document.querySelector("#station-combobox");list.hidden=true;input.setAttribute("aria-expanded","false");input.removeAttribute("aria-activedescendant");suggestionIndex=-1}
+function handleStationKeys(event){
+  const list=document.querySelector("#station-suggestions"),input=document.querySelector("#station-combobox");if(event.key==="Escape"){closeStationSuggestions();input.value=selected().name;return}if(list.hidden&&(event.key==="ArrowDown"||event.key==="ArrowUp"))renderStationSuggestions(input.value);const options=[...list.querySelectorAll('[role="option"]')];if(!options.length)return;
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();suggestionIndex=(suggestionIndex+(event.key==="ArrowDown"?1:-1)+options.length)%options.length;options.forEach((option,index)=>option.setAttribute("aria-selected",String(index===suggestionIndex)));input.setAttribute("aria-activedescendant",options[suggestionIndex].id);options[suggestionIndex].scrollIntoView({block:"nearest"})}else if(event.key==="Enter"&&suggestionIndex>=0){event.preventDefault();selectStation(options[suggestionIndex].dataset.station)}
+}
+function updateMapSizeButtons(){document.querySelectorAll("[data-map-size]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.mapSize===state.mapSize)))}
 function renderSummary(){const s=DATA.summary;document.querySelector("#high-kpi").textContent=pct(s.highest_borough_rate);document.querySelector("#low-kpi").textContent=pct(s.lowest_borough_rate);document.querySelector("#day-kpi").textContent=`${pct(s.weekend_rate)} / ${pct(s.weekday_rate)}`}
 function renderOverview(){renderDistribution();renderWeekly();renderStability()}
 
@@ -51,10 +70,10 @@ function renderStability(){
 const selected=()=>DATA.stations.find(d=>d.id===state.station);
 function renderExplore(){renderMap();renderDetails();renderStationTable()}
 function renderDetails(){const s=selected();document.querySelector("#selected-name").textContent=`${s.name} · ${s.borough}`;document.querySelector("#selected-recovery").textContent=pct(s.recovery);renderHeatmap();renderTrend();renderStability();renderStationTable()}
-function selectStation(id){id=String(id||"");if(!DATA.stations.some(d=>d.id===id))return;state.station=id;document.querySelector("#station-select").value=id;updateMapSelection();renderDetails()}
+function selectStation(id){id=String(id||"");if(!DATA.stations.some(d=>d.id===id))return;state.station=id;document.querySelector("#station-combobox").value=selected().name;closeStationSuggestions();updateMapSelection();renderDetails()}
 function renderMap(){
-  const rows=DATA.stations.filter(d=>state.borough==="all"||d.borough===state.borough),s=selected(),base={type:"scattergeo",mode:"markers",showlegend:false,lon:rows.map(d=>d.lon),lat:rows.map(d=>d.lat),text:rows.map(d=>d.name),customdata:rows.map(d=>[d.id,d.borough,d.v19,d.v24,d.recovery]),marker:{size:6,color:rows.map(d=>d.recovery),colorscale:[[0,"#2166ac"],[.5,"#f7f7f7"],[1,"#b35806"]],cmin:50,cmid:100,cmax:125,opacity:.68,line:{color:"#fff",width:.3},colorbar:{title:"Recovery (%)",thickness:13,len:.68,tickvals:[50,75,100,125],ticktext:["≤50","75","100 baseline","≥125"]}},hovertemplate:"<b>%{text}</b><br>%{customdata[1]}<br>Recovery: %{customdata[4]:.1f}%<br>2019 avg: %{customdata[2]:,.0f}<br>2024 avg: %{customdata[3]:,.0f}<extra>Click to select</extra>"},traces=[base];
-  if(rows.some(d=>d.id===s.id))traces.push({type:"scattergeo",mode:"markers",showlegend:false,lon:[s.lon],lat:[s.lat],customdata:[[s.id]],marker:{size:16,color:[s.recovery],colorscale:[[0,"#2166ac"],[.5,"#f7f7f7"],[1,"#b35806"]],cmin:50,cmid:100,cmax:125,showscale:false,line:{color:"#111827",width:3}},hoverinfo:"skip"});
+  const rows=DATA.stations.filter(d=>state.borough==="all"||d.borough===state.borough),s=selected(),sizes=MAP_SIZES[state.mapSize],base={type:"scattergeo",mode:"markers",showlegend:false,lon:rows.map(d=>d.lon),lat:rows.map(d=>d.lat),text:rows.map(d=>d.name),customdata:rows.map(d=>[d.id,d.borough,d.v19,d.v24,d.recovery]),marker:{size:sizes.base,color:rows.map(d=>d.recovery),colorscale:[[0,"#2166ac"],[.5,"#f7f7f7"],[1,"#b35806"]],cmin:50,cmid:100,cmax:125,opacity:.68,line:{color:"#fff",width:.3},colorbar:{title:"Recovery (%)",thickness:13,len:.68,tickvals:[50,75,100,125],ticktext:["≤50","75","100 baseline","≥125"]}},hovertemplate:"<b>%{text}</b><br>%{customdata[1]}<br>Recovery: %{customdata[4]:.1f}%<br>2019 avg: %{customdata[2]:,.0f}<br>2024 avg: %{customdata[3]:,.0f}<extra>Click to select</extra>"},traces=[base];
+  if(rows.some(d=>d.id===s.id))traces.push({type:"scattergeo",mode:"markers",showlegend:false,lon:[s.lon],lat:[s.lat],customdata:[[s.id]],marker:{size:sizes.selected,color:[s.recovery],colorscale:[[0,"#2166ac"],[.5,"#f7f7f7"],[1,"#b35806"]],cmin:50,cmid:100,cmax:125,showscale:false,line:{color:"#111827",width:3}},hoverinfo:"skip"});
   const lats=rows.map(d=>d.lat),lons=rows.map(d=>d.lon),pad=(v,min)=>Math.max((Math.max(...v)-Math.min(...v))*.055,min);mapHome={lat:[Math.min(...lats)-pad(lats,.012),Math.max(...lats)+pad(lats,.012)],lon:[Math.min(...lons)-pad(lons,.016),Math.max(...lons)+pad(lons,.016)]};mapCurrent={lat:[...mapHome.lat],lon:[...mapHome.lon]};updateZoomLabel();
   const layout={...copy(BASE),dragmode:"pan",margin:{l:6,r:92,t:12,b:18},geo:{projection:{type:"mercator"},visible:false,bgcolor:"#f4f7fa",showland:true,landcolor:"#eef2f6",showocean:true,oceancolor:"#dbe9f2",lataxis:{range:mapHome.lat},lonaxis:{range:mapHome.lon}}};
   Plotly.newPlot("map-chart",traces,layout,{...CONFIG,scrollZoom:true,displayModeBar:true}).then(plot=>plot.on("plotly_click",e=>selectStation(e.points[0]?.customdata?.[0])))

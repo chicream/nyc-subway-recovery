@@ -52,10 +52,11 @@ The detailed station and weekday-hour findings compare all 31 days of
 October 2019 and October 2024. They are not full-year findings.
 The monthly profile compares each 2024 month with the same month in 2019.
 
-Verified December 16, 2026:
-- pytest: 27 passed, 4 dependency deprecation warnings
+Verified December 17, 2026:
+- pytest: 29 passed, 4 dependency deprecation warnings
 - Dash root page: HTTP 200 at http://127.0.0.1:8050/
-- Recovery-stability matrix and sortable station table verified in browser
+- Search suggestions, three fixed map-marker sizes, linked views, the
+  recovery-stability matrix, and sortable station table verified in browser
 
 The optional demo video was uploaded separately by the student and is not
 duplicated in this archive.

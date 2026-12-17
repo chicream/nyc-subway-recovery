@@ -11,7 +11,7 @@ h1 { font-family:Georgia,serif; font-size:clamp(2.35rem,3.5vw,3.7rem); line-heig
 .question-grid span { color:var(--accent); font-size:.75rem; font-weight:850; letter-spacing:.08em; text-transform:uppercase; }
 .question-grid h3 { color:#253b59; font-size:1rem; line-height:1.3; margin:5px 0; }
 .question-grid p { color:var(--muted); font-size:.86rem; line-height:1.45; margin:0; }
-.controls { display:grid; grid-template-columns:.8fr 1.45fr 1.1fr auto auto; gap:14px; align-items:end; background:var(--paper); border-radius:14px; padding:16px; box-shadow:0 5px 18px #21344812; }
+.controls { display:grid; grid-template-columns:.75fr 1.4fr 1fr 1.2fr auto auto; gap:14px; align-items:end; background:var(--paper); border-radius:14px; padding:16px; box-shadow:0 5px 18px #21344812; }
 label { color:var(--muted); font-size:.84rem; font-weight:750; }
 label > div { margin-top:7px; }
 button { border:1px solid #8f9ba8; background:#fff; border-radius:8px; padding:11px 15px; cursor:pointer; font-size:.9rem; font-weight:750; min-height:42px; }
