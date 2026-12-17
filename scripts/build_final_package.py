@@ -18,7 +18,7 @@ SLIDES = ROOT / "presentation" / "Rewriting_the_Rush_Hour_Final_Presentation.ppt
 
 EXCLUDED_DIRS = {
     ".git", ".idea", ".pytest_cache", ".venv", "__pycache__",
-    "data/raw", "dist", "work", "presentation", "report",
+    "data/raw", "dist", "work", "presentation", "report", "tmp", "output",
 }
 EXCLUDED_NAMES = {".DS_Store"}
 EXCLUDED_SUFFIXES = {".pyc", ".pyo"}
@@ -43,7 +43,7 @@ def build() -> None:
     overview = """REWRITING THE RUSH HOUR - FINAL SUBMISSION
 
 Open these files first:
-1. Final_Report.pdf (7 pages)
+1. Final_Report.pdf (8 pages)
 2. Final_Presentation.pptx (9 slides)
 3. nyc-subway-recovery/README.md (setup, data scope, and usage)
 4. nyc-subway-recovery/EVALUATION_AND_PERFORMANCE.md (optional evaluation evidence)
@@ -52,9 +52,10 @@ The detailed station and weekday-hour findings compare all 31 days of
 October 2019 and October 2024. They are not full-year findings.
 The monthly profile compares each 2024 month with the same month in 2019.
 
-Verified December 9, 2026:
-- pytest: 20 passed, 3 dependency deprecation warnings
+Verified December 16, 2026:
+- pytest: 27 passed, 4 dependency deprecation warnings
 - Dash root page: HTTP 200 at http://127.0.0.1:8050/
+- Recovery-stability matrix and sortable station table verified in browser
 
 The optional demo video was uploaded separately by the student and is not
 duplicated in this archive.

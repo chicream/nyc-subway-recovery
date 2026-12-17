@@ -9,7 +9,7 @@ import numpy as np
 
 from app import (
     DEFAULT_STATION, MONTHLY_COMPARE, MONTHLY_TREND, PERIOD, STATIONS,
-    SUMMARY, WEEKLY_COMPARE, hourly_comparison, map_comparison,
+    SUMMARY, WEEKLY, WEEKLY_COMPARE, hourly_comparison, map_comparison,
 )
 from preprocessing.calculate_recovery import WEEKDAY_ORDER, normalized_average, recovery_rate
 
@@ -24,11 +24,30 @@ def clean(value: float, digits: int = 2) -> float | None:
 
 def main() -> None:
     stations = map_comparison(PERIOD).sort_values(["borough", "station_complex"])
+    weekly = WEEKLY.groupby(
+        ["station_complex_id", "year", "week"], as_index=False
+    ).agg(entries=("entries", "sum"), observed_dates=("observed_dates", "sum"))
+    weekly["avg_daily"] = normalized_average(weekly.entries, weekly.observed_dates)
+    weekly = weekly.pivot(
+        index=["station_complex_id", "week"], columns="year", values="avg_daily"
+    ).reset_index()
+    weekly.columns.name = None
+    weekly["recovery"] = recovery_rate(weekly[2024], weekly[2019])
+    station_weekly = {}
+    for station_id, frame in weekly.groupby("station_complex_id"):
+        values = frame.sort_values("week").recovery.to_numpy(dtype=float)
+        station_weekly[str(station_id)] = {
+            "weeklyRates": [clean(value, 1) for value in values],
+            "weekMin": clean(np.nanmin(values), 1),
+            "weekMax": clean(np.nanmax(values), 1),
+            "weekRange": clean(np.nanmax(values) - np.nanmin(values), 1),
+        }
     station_rows = [
         {"id": str(r.station_complex_id), "name": r.station_complex, "borough": r.borough,
          "lat": clean(r.latitude, 6), "lon": clean(r.longitude, 6),
          "v19": clean(r.avg_daily_2019), "v24": clean(r.avg_daily_2024),
-         "recovery": clean(r.recovery_rate, 1)}
+         "recovery": clean(r.recovery_rate, 1),
+         **station_weekly[str(r.station_complex_id)]}
         for r in stations.itertuples()
     ]
 

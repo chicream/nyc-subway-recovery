@@ -2,10 +2,12 @@ import numpy as np
 import pandas as pd
 
 from app import (
-    DEFAULT_STATION, HOURLY, STATIONS, WEEKLY, WEEKLY_COMPARE,
-    citywide_recovery, map_comparison, update_views,
+    DEFAULT_STATION, HOURLY, STATIONS, STATION_STABILITY, WEEKLY,
+    WEEKLY_COMPARE, citywide_recovery, map_comparison, station_table_rows,
+    update_views,
 )
 from components.map_view import build_map
+from components.stability_view import build_stability_matrix
 from components.trend_view import build_trend
 from components.variability_view import build_weekly_variability
 
@@ -105,6 +107,37 @@ def test_weekly_variability_view_shows_four_borough_series_and_baseline():
     assert all(len(trace.x) == 4 for trace in figure.data)
     assert all(np.ptp(np.asarray(trace.y, dtype=float)) > 0 for trace in figure.data)
     assert any(shape.y0 == 100 and shape.y1 == 100 for shape in figure.layout.shapes)
+
+
+def test_station_stability_matrix_uses_four_weeks_and_selected_ring():
+    eligible = STATION_STABILITY[
+        STATION_STABILITY.avg_daily_2019.ge(100)
+        & STATION_STABILITY.week_count.eq(4)
+    ]
+    assert len(eligible) == 423
+    assert (eligible.week_range > 0).all()
+    figure = build_stability_matrix(eligible, DEFAULT_STATION)
+    assert figure.layout.yaxis.type == "log"
+    assert any(shape.x0 == 100 and shape.x1 == 100 for shape in figure.layout.shapes)
+    assert figure.data[-1].marker.line.width == 3
+
+
+def test_station_evidence_table_is_exact_and_borough_filterable():
+    all_rows = station_table_rows()
+    queens = station_table_rows("Queens")
+    assert len(all_rows) == 423
+    assert queens and all(row["borough"] == "Queens" for row in queens)
+    assert [row["recovery"] for row in all_rows] == sorted(
+        row["recovery"] for row in all_rows
+    )
+    assert {"station_id", "station", "borough", "recovery", "weekly_range", "baseline_volume"} <= set(all_rows[0])
+
+
+def test_linked_callback_returns_stability_and_table_views():
+    result = update_views("Queens", "recovery", DEFAULT_STATION)
+    stability, table_rows = result[8], result[9]
+    assert stability.data
+    assert table_rows and all(row["borough"] == "Queens" for row in table_rows)
 
 
 def test_station_selection_changes_all_detail_views():

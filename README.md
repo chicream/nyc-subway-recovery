@@ -8,7 +8,7 @@ An interactive spatiotemporal atlas of NYC subway ridership recovery. The projec
 
 > How unevenly did subway ridership recover across station complexes, boroughs, weekdays, hours, and months, and how did the shape of rush hour change?
 
-The system links a borough station-distribution view, a compact geographic overview, a weekday-by-hour heatmap, a four-week variability view, and a monthly station-versus-borough recovery profile.
+The system is organized around three analytical questions: where recovery was weakest and most uneven, whether each station's result was stable across October, and when a selected station diverged from its borough. It links a borough distribution, compact geography, weekday-by-hour heatmap, four-week borough view, recovery–stability matrix, sortable station table, and monthly station-versus-borough profile.
 
 ![Station recovery distribution by borough](screenshots/borough-distribution.png)
 
@@ -25,6 +25,8 @@ The system links a borough station-distribution view, a compact geographic overv
 The map, distribution, and heatmap use **all 31 days of October 2019** and **all 31 days of October 2024**. Hourly values are normalized by the number of observed matching weekdays, so weekday-hour cells remain comparable even when a weekday occurs four times in one month and five times in the other. These findings describe October, not either full year.
 
 The variability view uses four complete, non-overlapping seven-day windows: October 1–7, 8–14, 15–21, and 22–28. October 1 has the same weekday in 2019 and 2024, so each paired window has identical weekday composition. This shows whether the borough ordering is stable and how much estimates move within the month. October 29–31 remain in the full-month results but are omitted from the weekly view to avoid unequal partial weeks.
+
+The recovery–stability matrix uses the full-month recovery percentage on the horizontal axis and each station's maximum-minus-minimum recovery across those four matched weeks on a logarithmic vertical axis. Point size represents 2019 average daily entries. This separates persistently low recovery from volatile cases without allowing a small-baseline station or a single extreme week to dominate the interpretation. The exact-value table exposes the same recovery, weekly range, and baseline-volume fields for sorting and filtering.
 
 The monthly trend view uses calendar-month aggregates for all of 2019 and 2024. Each point compares a 2024 month with the same month in 2019. If those files are absent, the app falls back to the October period cache and remains runnable.
 
@@ -62,7 +64,8 @@ For the monthly profile, the denominator is the same calendar month in 2019. A v
 
 ## Interaction and accessibility
 
-- Click a station dot, a map circle, or use the searchable station control to update all detail views.
+- Click a station dot, map circle, stability-matrix point, table row, or use the searchable station control to update all detail views.
+- Sort and filter exact station values by full-October recovery, four-week range, and 2019 baseline volume.
 - Filter the geographic overview by borough without changing the Citywide recovery reference.
 - Switch the heatmap between recovery percentage and absolute 2024 entries.
 - Hover to inspect 2019 values, 2024 values, and recovery together.
@@ -75,7 +78,7 @@ For the monthly profile, the denominator is the same calendar month in 2019. A v
 
 ```text
 app.py                                   Dash layout and linked callbacks
-components/                              Distribution, map, heatmap, weekly variability, and monthly trend builders
+components/                              Distribution, map, heatmap, variability, stability, and monthly trend builders
 preprocessing/build_full_month_from_parquet.py Full-October cache builder
 preprocessing/download_data.py           Legacy matched-week official API retrieval
 preprocessing/download_monthly_trends.py Resumable week-chunked monthly retrieval
@@ -141,12 +144,13 @@ The numerical findings used in the report should be copied from `results/finding
 
 ## Verified build
 
-Reverified on December 11, 2026 using Python 3.14.5 on macOS:
+Reverified on December 16, 2026 using Python 3.14.5 on macOS:
 
-- `24 passed, 3 warnings`; the warnings come from Dash calling a Python 3.14 API scheduled for future deprecation.
+- `27 passed, 4 warnings`; the warnings are Dash/Python deprecation notices rather than test failures.
 - Flask test client returned HTTP `200` for the application root.
 - The full-October cache covers 424 matched station complexes and 31 observed dates in each year.
 - The sensitivity cache covers four complete matched seven-day windows; borough recovery varies by 5.0–6.8 percentage points within October.
+- The station stability matrix and exact-value table cover 423 complexes above the minimum baseline threshold; the median four-week range is 9.4 percentage points.
 - Automated regressions confirm that station changes update the heatmap and trend, and that the heatmap metric toggle changes both values and legend.
 - The station-distribution view reports borough station counts, medians, and interquartile ranges; it excludes one station complex with fewer than 100 average daily baseline entries to prevent an unstable percentage.
 - Report evidence tables and all three backup figures were regenerated after the station-complex deduplication fix.

@@ -3,11 +3,12 @@ from __future__ import annotations
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from dash import Dash, Input, Output, State, callback, ctx, dcc, html, no_update
+from dash import Dash, Input, Output, State, callback, ctx, dash_table, dcc, html, no_update
 
 from components.distribution_view import build_distribution, distribution_statistics
 from components.heatmap_view import build_heatmap
 from components.map_view import build_map
+from components.stability_view import build_stability_matrix
 from components.trend_view import build_trend
 from components.variability_view import build_weekly_variability
 from preprocessing.calculate_recovery import add_weekday_name, normalized_average, recovery_rate
@@ -129,6 +130,60 @@ def weekly_comparison() -> pd.DataFrame:
 
 
 WEEKLY_COMPARE = weekly_comparison()
+
+
+def station_weekly_comparison() -> pd.DataFrame:
+    """Compare the four matched weeks for every station complex."""
+    grouped = WEEKLY.groupby(
+        ["station_complex_id", "year", "week"], as_index=False
+    ).agg(entries=("entries", "sum"), observed_dates=("observed_dates", "sum"))
+    grouped["avg_daily"] = normalized_average(
+        grouped.entries, grouped.observed_dates
+    )
+    wide = grouped.pivot(
+        index=["station_complex_id", "week"],
+        columns="year",
+        values="avg_daily",
+    ).reset_index()
+    wide.columns.name = None
+    wide["recovery_rate"] = recovery_rate(wide[2024], wide[2019])
+    return wide
+
+
+STATION_WEEKLY_COMPARE = station_weekly_comparison()
+
+
+def station_stability() -> pd.DataFrame:
+    """Join full-month recovery with station-level weekly variability."""
+    weekly = STATION_WEEKLY_COMPARE.groupby("station_complex_id").recovery_rate.agg(
+        week_count="count", week_min="min", week_max="max", week_mean="mean"
+    ).reset_index()
+    weekly["week_range"] = weekly.week_max - weekly.week_min
+    return map_comparison(PERIOD).merge(
+        weekly, on="station_complex_id", how="left", validate="one_to_one"
+    )
+
+
+def station_table_rows(borough: str = "all") -> list[dict]:
+    """Return exact station values for native table sorting and filtering."""
+    rows = STATION_STABILITY[
+        STATION_STABILITY.avg_daily_2019.ge(100)
+        & STATION_STABILITY.week_count.eq(4)
+    ]
+    if borough != "all":
+        rows = rows[rows.borough.eq(borough)]
+    rows = rows.sort_values(["recovery_rate", "avg_daily_2019"])
+    return [
+        {
+            "station_id": str(row.station_complex_id),
+            "station": row.station_complex,
+            "borough": row.borough,
+            "recovery": round(float(row.recovery_rate), 1),
+            "weekly_range": round(float(row.week_range), 1),
+            "baseline_volume": round(float(row.avg_daily_2019)),
+        }
+        for row in rows.itertuples()
+    ]
 STATION_OPTIONS = [
     {
         "label": f"{row.station_complex} — {row.borough}",
@@ -148,6 +203,9 @@ def map_comparison(period: str) -> pd.DataFrame:
     wide = wide.rename(columns={2019: "avg_daily_2019", 2024: "avg_daily_2024"})
     wide["recovery_rate"] = recovery_rate(wide.avg_daily_2024, wide.avg_daily_2019)
     return STATIONS.merge(wide, on="station_complex_id", how="inner")
+
+
+STATION_STABILITY = station_stability()
 
 
 def citywide_recovery(map_data: pd.DataFrame) -> float:
@@ -213,6 +271,11 @@ app.layout = html.Div([
         html.H1("Rewriting the Rush Hour"),
         html.P("A linked spatial and temporal comparison of the full month of October in 2019 and 2024.", className="dek"),
     ]),
+    html.Section([
+        html.Article([html.Span("Question 1"), html.H3("Where was recovery weakest and most uneven?"), html.P("Compare borough aggregates with the full station distribution and spatial context.")]),
+        html.Article([html.Span("Question 2"), html.H3("Was the pattern stable across October?"), html.P("Separate persistent under-recovery from stations driven by one volatile week.")]),
+        html.Article([html.Span("Question 3"), html.H3("When did a station diverge from its borough?"), html.P("Follow one station across weekday, hour, and same-month comparisons.")]),
+    ], className="question-grid"),
     html.Div([
         html.Label(["Borough", dcc.Dropdown([{"label": "All boroughs", "value": "all"}] + [{"label": b, "value": b} for b in BOROUGHS], "all", id="borough")]),
         html.Label(["Station complex", dcc.Dropdown(STATION_OPTIONS, DEFAULT_STATION, id="station", clearable=False, searchable=True)]),
@@ -255,6 +318,45 @@ app.layout = html.Div([
     ], className="variability-panel view-panel"),
     html.Section([
         html.Div([
+            html.H3("Recovery–stability matrix"),
+            html.Span("Full-month level × four-week range · point size = 2019 baseline volume"),
+        ], className="view-header"),
+        dcc.Graph(
+            id="stability",
+            config=GRAPH_CONFIG,
+            className="view-graph stability-graph",
+        ),
+    ], className="stability-panel view-panel"),
+    html.Section([
+        html.Div([
+            html.H3("Station evidence table"),
+            html.Span("Sort or filter exact values; click a row to update every linked view"),
+        ], className="view-header"),
+        dash_table.DataTable(
+            id="priority-table",
+            columns=[
+                {"name": "Station ID", "id": "station_id"},
+                {"name": "Station", "id": "station"},
+                {"name": "Borough", "id": "borough"},
+                {"name": "October recovery (%)", "id": "recovery", "type": "numeric"},
+                {"name": "Four-week range (pp)", "id": "weekly_range", "type": "numeric"},
+                {"name": "2019 avg daily entries", "id": "baseline_volume", "type": "numeric"},
+            ],
+            data=station_table_rows(),
+            hidden_columns=["station_id"],
+            sort_action="native",
+            filter_action="native",
+            page_action="native",
+            page_size=10,
+            cell_selectable=True,
+            style_as_list_view=True,
+            style_cell={"fontFamily": "Inter, Arial, sans-serif", "fontSize": 14, "padding": "11px 12px", "textAlign": "left"},
+            style_header={"fontWeight": 800, "backgroundColor": "#edf2f6", "color": "#203957"},
+            style_data_conditional=[{"if": {"state": "active"}, "backgroundColor": "#ebe3f4", "border": "1px solid #5b3c88"}],
+        ),
+    ], className="table-panel view-panel"),
+    html.Section([
+        html.Div([
             html.P("VERIFIED FULL-OCTOBER FINDINGS", className="section-eyebrow"),
             html.H2("Recovery was uneven across both place and time"),
         ]),
@@ -281,13 +383,23 @@ app.layout = html.Div([
     Output("station", "value"),
     Input("map", "clickData"),
     Input("distribution", "clickData"),
+    Input("stability", "clickData"),
+    Input("priority-table", "active_cell"),
     Input("reset", "n_clicks"),
+    State("priority-table", "derived_virtual_data"),
     prevent_initial_call=True,
 )
-def choose_station(map_click_data, distribution_click_data, _reset):
+def choose_station(map_click_data, distribution_click_data, stability_click_data, table_cell, _reset, table_rows):
     if ctx.triggered_id == "reset":
         return DEFAULT_STATION
-    click_data = map_click_data if ctx.triggered_id == "map" else distribution_click_data
+    if ctx.triggered_id == "priority-table" and table_cell and table_rows:
+        candidate = str(table_rows[table_cell["row"]].get("station_id", ""))
+        return candidate if candidate in COMMON_IDS else no_update
+    click_data = {
+        "map": map_click_data,
+        "distribution": distribution_click_data,
+        "stability": stability_click_data,
+    }.get(ctx.triggered_id)
     if click_data and click_data.get("points"):
         customdata = click_data["points"][0].get("customdata")
         if customdata:
@@ -300,6 +412,7 @@ def choose_station(map_click_data, distribution_click_data, _reset):
 @callback(
     Output("distribution", "figure"), Output("map", "figure"), Output("heatmap", "figure"), Output("trend", "figure"),
     Output("station-kpi", "children"), Output("recovery-kpi", "children"), Output("city-kpi", "children"), Output("status", "children"),
+    Output("stability", "figure"), Output("priority-table", "data"),
     Input("borough", "value"), Input("heat-mode", "value"), Input("station", "value"),
 )
 def update_views(borough, heat_mode, selected_id, period=PERIOD):
@@ -310,7 +423,7 @@ def update_views(borough, heat_mode, selected_id, period=PERIOD):
         map_data = map_data[map_data.borough.eq(borough)]
     if map_data.empty:
         empty = build_map(map_data, None)
-        return empty, empty, empty, empty, "No station", "—", "—", "No data for this filter."
+        return empty, empty, empty, empty, "No station", "—", "—", "No data for this filter.", empty, []
     if selected_id not in COMMON_IDS:
         selected_id = DEFAULT_STATION
     visible_ids = set(map_data.station_complex_id)
@@ -333,7 +446,11 @@ def update_views(borough, heat_mode, selected_id, period=PERIOD):
         status = f"Showing {len(map_data):,} matched station complexes. The selected station is outside this borough filter; its linked detail views remain visible."
     fixed_size_max = all_map_data["avg_daily_2024"].max()
     distribution = build_distribution(all_map_data, selected_id)
-    return distribution, build_map(map_data, selected_id, fixed_size_max), heat, trend, meta.station_complex, f"{selected_row.recovery_rate:.1f}%", f"{city_recovery:.1f}%", status
+    stability_data = STATION_STABILITY
+    if borough != "all":
+        stability_data = stability_data[stability_data.borough.eq(borough)]
+    stability = build_stability_matrix(stability_data, selected_id)
+    return distribution, build_map(map_data, selected_id, fixed_size_max), heat, trend, meta.station_complex, f"{selected_row.recovery_rate:.1f}%", f"{city_recovery:.1f}%", status, stability, station_table_rows(borough)
 
 
 @callback(
