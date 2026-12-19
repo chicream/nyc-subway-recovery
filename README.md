@@ -155,7 +155,7 @@ Reverified on December 17, 2026 using Python 3.14.5 on macOS:
 - Automated regressions confirm that station changes update the heatmap and trend, the heatmap metric toggle changes both values and legend, and all three fixed map-marker presets preserve the same stations.
 - The station-distribution view reports borough station counts, medians, and interquartile ranges; it excludes one station complex with fewer than 100 average daily baseline entries to prevent an unstable percentage.
 - Report evidence tables and all three backup figures were regenerated after the station-complex deduplication fix.
-- `EVALUATION_AND_PERFORMANCE.md` records the five-task usability inspection, limitations, and an external feedback form; it does not claim unobserved participant feedback.
+- `EVALUATION_AND_PERFORMANCE.md` records the six-task usability inspection, limitations, and an external feedback form; it does not claim unobserved participant feedback.
 
 The static GitHub Pages and Python/Dash browser paths were manually checked at desktop and narrow widths. Search suggestions, linked station selection, all three map-marker presets, map reset, and chart overflow behaved as intended.
 
@@ -165,4 +165,4 @@ The static GitHub Pages and Python/Dash browser paths were manually checked at d
 - The map is an offline-safe longitude/latitude station plot rather than a street-level basemap.
 - Station complexes are matched by MTA ID; a production study should audit historical complex reconfigurations in more detail.
 - Event and service-change annotations are not yet joined to the ridership data.
-- Static figures and callback construction are tested, but the final submission should include a manual browser interaction check on the target display.
+- The final browser interaction was verified on desktop and narrow layouts; projector-specific rendering may still vary with the target display.

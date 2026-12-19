@@ -17,7 +17,7 @@ REPORT = ROOT / "report" / (
 SLIDES = ROOT / "presentation" / "Rewriting_the_Rush_Hour_Final_Presentation.pptx"
 
 EXCLUDED_DIRS = {
-    ".git", ".idea", ".pytest_cache", ".venv", "__pycache__",
+    ".codex-presentation-build", ".git", ".idea", ".pytest_cache", ".venv", "__pycache__",
     "data/raw", "dist", "work", "presentation", "report", "tmp", "output",
 }
 EXCLUDED_NAMES = {".DS_Store"}
